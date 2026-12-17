@@ -1,0 +1,190 @@
+(function () {
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  window.esc = esc;
+
+  // ---- KitaStore: account (claude db) > device (localStorage) > memory ----
+  const subs = [];
+  const notify = () => subs.slice().forEach(f => { try { f(); } catch (e) { /* a bad subscriber must not break the rest */ } });
+  const store = { mode: 'memory', progress: { done: {}, steps: {} }, trades: [], subscribe(f) { subs.push(f); return () => { const i = subs.indexOf(f); if (i >= 0) subs.splice(i, 1); }; } };
+  let be = { saveP() {}, saveT() {}, delT() {} };
+  const chain = {}; // one write at a time per doc
+  const queue = (k, fn) => (chain[k] = (chain[k] || Promise.resolve()).then(fn).catch(() => {}));
+  const clean = p => ({ done: Object.assign({}, p && p.done), steps: Object.assign({}, p && p.steps) });
+
+  function deviceBackend() {
+    let ok = false;
+    try { localStorage.setItem('kita.probe', '1'); localStorage.removeItem('kita.probe'); ok = true; } catch (e) { /* storage blocked */ }
+    if (!ok) return null;
+    const get = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+    const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* full or blocked */ } };
+    return { progress: clean(get('kita.progress')), trades: Array.isArray(get('kita.trades')) ? get('kita.trades') : [],
+      saveP: p => put('kita.progress', p), saveT: () => put('kita.trades', store.trades), delT: () => put('kita.trades', store.trades) };
+  }
+
+  async function accountBackend() {
+    const c = window.claude;
+    if (!c || !c.use) return null;
+    const [db, user] = await Promise.all([c.use('db'), c.use('user')]);
+    if (!db || !user) return null;
+    const id = await user.id(), base = 'data/users/' + id;
+    const ref = db.doc(base + '/progress'), col = db.collection(base + '/lists/trades');
+    const snap = await ref.get(), qs = await col.get();
+    return { progress: clean(snap.exists ? Object.assign({}, snap.data()) : null), trades: qs.docs.map(d => Object.assign({}, d.data())),
+      saveP: p => queue('p', () => ref.set(p)), saveT: t => queue('t' + t.id, () => col.doc(t.id).set(t)), delT: id2 => queue('t' + id2, () => col.doc(id2).delete()) };
+  }
+
+  store.ready = (async () => {
+    let r = null, timer;
+    try { r = await Promise.race([accountBackend(), new Promise(res => { timer = setTimeout(() => res(null), 10000); })]); } catch (e) { r = null; }
+    clearTimeout(timer);
+    if (r) store.mode = 'account'; else { r = deviceBackend(); if (r) store.mode = 'device'; }
+    if (r) { store.progress = r.progress; store.trades = r.trades; be = r; }
+    notify();
+  })();
+
+  store.markLesson = async (id, done = true) => { await store.ready; if (!!store.progress.done[id] === !!done) return; if (done) store.progress.done[id] = true; else delete store.progress.done[id]; notify(); return be.saveP(store.progress); };
+  store.toggleStep = async key => { await store.ready; if (store.progress.steps[key]) delete store.progress.steps[key]; else store.progress.steps[key] = true; notify(); return be.saveP(store.progress); };
+  store.addTrade = async t => { await store.ready; store.trades.push(t); notify(); return be.saveT(t); };
+  store.removeTrade = async id => { await store.ready; store.trades = store.trades.filter(t => t.id !== id); notify(); return be.delT(id); };
+  window.KitaStore = store;
+
+  if (typeof document === 'undefined') return;
+
+  // ---- App ----
+  const K = window.KITA, V = window.KitaVisuals, T = window.KitaTools;
+  const S = { fields: {}, toolHost: document.createElement('div'), lock: 0, dirty: false };
+  const main = document.getElementById('main');
+  const ic = (n, s) => V.icon(n, s);
+  const svg = (p, s) => '<svg viewBox="0 0 24 24" width="' + (s || 20) + '" height="' + (s || 20) + '" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>';
+  const chevR = svg('<path d="M9 6l6 6-6 6"/>'), chevL = svg('<path d="M15 6l-6 6 6 6"/>'), tick = svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 16);
+  const NAV = [['home', 'Home', 'home'], ['learn', 'Learn', 'book'], ['setup', 'Setup', 'wallet'], ['tools', 'Tools', 'tools'], ['ask', 'Ask', 'ask']];
+  const CORE = ['basics', 'charts', 'risk'];
+  const P = () => store.progress;
+  const course = id => K.courses.find(c => c.id === id);
+  const lessonDone = l => !!P().done[l.id];
+  const doneCount = c => c.lessons.filter(lessonDone).length;
+  const guideDone = g => g.steps.filter((s, i) => P().steps[g.id + ':' + i]).length;
+  const bar = (a, b) => '<div class="bar" role="img" aria-label="' + a + ' of ' + b + '"><i style="width:' + (b ? Math.round(100 * a / b) : 0) + '%"></i></div>';
+  const srcLinks = ids => { const l = (ids || []).map(i => K.sources[i]).filter(s => s && /^https:\/\//.test(s.url)); return l.length ? '<div class="src">' + l.map(s => '<a href="' + s.url + '" target="_blank" rel="noopener">' + s.name + '</a>').join('') + '</div>' : ''; };
+  const item = (href, icon, title, sub, extra) => '<a class="item" href="' + href + '"><span class="tile">' + ic(icon, 24) + '</span><span class="grow"><h3>' + title + '</h3><span class="small muted">' + sub + '</span>' + (extra || '') + '</span><span class="chev">' + chevR + '</span></a>';
+  const back = (href, label) => '<a class="back" href="' + href + '">' + chevL + label + '</a>';
+
+  // route -> { title, nav, html?, after? }
+  function resolve(name) {
+    let m;
+    if (name === 'learn') return { title: 'Learn', nav: 'learn', html: learnV() };
+    if (name === 'setup') return { title: 'Setup', nav: 'setup', html: setupV() };
+    if (name === 'tools') return { title: 'Tools', nav: 'tools', html: toolsV() };
+    if (name === 'ask') return { title: 'Ask', nav: 'ask', host: 'ask' };
+    if (name === 'sources') return { title: 'Sources', html: '<h1>Sources</h1><div class="list">' + Object.values(K.sources).map(s => '<div class="srow"><a href="' + s.url + '" target="_blank" rel="noopener">' + s.name + '</a><span class="small muted">' + s.note + '</span></div>').join('') + '</div>' };
+    if ((m = /^course-(.+)$/.exec(name)) && course(m[1])) return { title: course(m[1]).title, nav: 'learn', html: courseV(course(m[1])) };
+    if ((m = /^lesson-(.+)$/.exec(name))) for (const c of K.courses) { const i = c.lessons.findIndex(l => l.id === m[1]); if (i >= 0) return { title: c.lessons[i].title, nav: 'learn', course: c.id, html: lessonV(c, i), after: () => wireLesson(c, i) }; }
+    if ((m = /^guide-(.+)$/.exec(name)) && K.guides.find(g => g.id === m[1])) { const g = K.guides.find(x => x.id === m[1]); return { title: g.title, nav: 'setup', html: guideV(g), after: () => wireGuide(g) }; }
+    if ((m = /^tool-(.+)$/.exec(name)) && T.list.find(t => t.id === m[1])) return { title: T.list.find(t => t.id === m[1]).title, nav: 'tools', host: m[1], html: back('#tools', 'Tools') };
+    return { title: 'Your trading path', nav: 'home', name: 'home', html: homeV() };
+  }
+
+  function stages() {
+    const tr = mode => T.stats(store.trades.filter(t => t.mode === mode));
+    const pr = tr('practice'), rl = tr('real');
+    const core = K.courses.filter(c => CORE.includes(c.id)), all = core.reduce((a, c) => a.concat(c.lessons), []), n = all.filter(lessonDone).length;
+    const info = [
+      { done: n === all.length, text: n + ' of ' + all.length + ' lessons done' },
+      { done: pr.count >= 30 && pr.followedRate >= .8 && pr.expectancy > 0, text: pr.count + ' of 30 practice trades · ' + Math.round(pr.followedRate * 100) + '% followed your rules' },
+      { done: rl.count >= 30 && rl.followedRate >= .8, text: rl.count + ' of 30 real trades · ' + Math.round(rl.followedRate * 100) + '% followed your rules' },
+      { done: rl.spanDays >= 90 && rl.total > 0, text: rl.spanDays + ' of 90 days so far' }
+    ];
+    return { info, cur: info.findIndex(x => !x.done), core };
+  }
+
+  function homeV() {
+    const { info, cur, core } = stages();
+    let cta = '';
+    const next = core.reduce((a, c) => a.concat(c.lessons), []).find(l => !lessonDone(l));
+    if (next) cta = '<a class="btn btn-primary btn-block cta" href="#lesson-' + next.id + '">Continue: ' + next.title + '</a>';
+    else { const g = K.guides.find(x => guideDone(x) < x.steps.length); if (g) cta = '<a class="btn btn-primary btn-block cta" href="#guide-' + g.id + '">Continue: ' + g.title + '</a>'; }
+    const st = K.path.map((p, i) => {
+      const d = info[i].done, now = i === cur, cls = d ? 'done' : now ? 'now' : 'lock';
+      return '<div class="stage ' + cls + '"><span class="circ' + (d ? ' done' : '') + '">' + (d ? tick : '') + '</span><h3>' + p.title + (p.free ? '<span class="pill badge-soft">Free</span>' : '') + (now ? '<span class="here">You are here</span>' : '') + '</h3><p class="small muted">' + p.b + '</p><p class="prog num">' + info[i].text + '</p></div>';
+    }).join('');
+    const truths = K.home.truths.map(c => '<div class="truth">' + V.render(c) + '<h3>' + c.t + '</h3><p class="small">' + c.b + '</p>' + srcLinks(c.src) + '</div>').join('');
+    const L = K.markets.labels;
+    const rows = K.markets.rows.map(r => '<div class="card mk"><div class="head"><h3>' + r.name + '</h3><span class="pill badge-soft">' + r.verdict + '</span></div><p class="small muted">' + r.note + '</p>' +
+      Object.keys(L).map(k => '<div class="rate"><span>' + L[k] + '</span><span class="dots" role="img" aria-label="' + r.scores[k] + ' of 5">' + [1, 2, 3, 4, 5].map(n => '<i' + (n <= r.scores[k] ? ' class="on"' : '') + '></i>').join('') + '</span></div>').join('') + '</div>').join('');
+    return '<h1>Your trading path</h1><div class="stages">' + st + '</div>' + cta + '<h2>Three truths before you start</h2><div class="snap">' + truths + '</div><h2>Which market fits you</h2><div class="cards two">' + rows + '</div><div class="pick">' + K.markets.pick + '</div><p class="cta"><a href="#sources">See all sources</a></p>';
+  }
+  const learnV = () => '<h1>Learn</h1><div class="cards two">' + K.courses.map(c => item('#course-' + c.id, c.icon, c.title, c.blurb, '<span class="small num">' + doneCount(c) + ' of ' + c.lessons.length + ' done</span>' + bar(doneCount(c), c.lessons.length))).join('') + '</div>';
+  const courseV = c => back('#learn', 'Learn') + '<h1>' + c.title + '</h1><p class="muted lead">' + c.blurb + '</p><div class="list">' + c.lessons.map((l, i) => '<a href="#lesson-' + l.id + '"><span class="circ' + (lessonDone(l) ? ' done' : '') + '">' + (lessonDone(l) ? tick : i + 1) + '</span><span class="grow" style="flex:1"><h3>' + l.title + '</h3><span class="small muted">' + l.mins + ' min</span></span><span class="muted">' + chevR + '</span></a>').join('') + '</div>';
+  const setupV = () => '<h1>Setup</h1><p class="muted lead">Step-by-step guides for the Philippines</p><div class="cards two">' + K.guides.map(g => item('#guide-' + g.id, g.icon, g.title, g.blurb, '<span class="small num">' + guideDone(g) + ' of ' + g.steps.length + ' steps done</span>' + bar(guideDone(g), g.steps.length))).join('') + '</div>';
+  const toolsV = () => '<h1>Tools</h1><div class="cards two">' + T.list.map(t => item('#tool-' + t.id, t.icon, t.title, t.blurb)).join('') + '</div>';
+  const guideV = g => back('#setup', 'Setup') + '<h1>' + g.title + '</h1><p class="muted lead">' + g.blurb + '</p><div class="stack">' + g.steps.map((s, i) => '<div class="card chk"><button type="button" data-step="' + g.id + ':' + i + '" role="checkbox" aria-checked="' + !!P().steps[g.id + ':' + i] + '" aria-label="Mark step done: ' + esc(s.t) + '"><span class="circ' + (P().steps[g.id + ':' + i] ? ' done' : '') + '">' + (P().steps[g.id + ':' + i] ? tick : '') + '</span></button><div class="txt"><h3>' + s.t + '</h3><p class="small">' + s.b + '</p>' + srcLinks(s.src) + '</div></div>').join('') + '</div>';
+  function wireGuide() { main.querySelectorAll('[data-step]').forEach(b => b.addEventListener('click', () => store.toggleStep(b.dataset.step))); }
+
+  function lessonV(c, i) {
+    const l = c.lessons[i];
+    const cards = l.cards.map(k => '<article class="lc">' + V.render(k) + (k.v === 'quiz' ? '' : '<div class="txt"><h2>' + k.t + '</h2><p>' + k.b + '</p>' + srcLinks(k.src) + '</div>') + '</article>').join('');
+    return '<div class="topbar">' + back('#course-' + c.id, c.title) + '<span class="small muted">Lesson ' + (i + 1) + ' of ' + c.lessons.length + '</span></div><div class="caps" aria-hidden="true">' +
+      c.lessons.map((x, j) => '<i class="' + (j === i ? 'cur' : lessonDone(x) ? 'on' : '') + '"></i>').join('') + '</div><h1>' + l.title + '</h1>' +
+      '<div class="scroller" tabindex="0" role="region" aria-label="Lesson cards">' + cards + '</div><div class="pager" aria-hidden="true">' + l.cards.map(() => '<i></i>').join('') + '</div>' +
+      '<div class="nav2"><button type="button" class="btn" id="prev">Previous</button><button type="button" class="btn btn-primary" id="next">Next</button></div>';
+  }
+  function wireLesson(c, i) {
+    const l = c.lessons[i], sc = main.querySelector('.scroller'), cards = [...sc.children], dots = [...main.querySelectorAll('.pager i')];
+    const prev = main.querySelector('#prev'), nextB = main.querySelector('#next'), last = cards.length - 1;
+    let cur = 0;
+    const paint = () => { dots.forEach((d, j) => d.classList.toggle('on', j === cur)); prev.disabled = cur === 0; nextB.textContent = cur === last ? 'Mark as done' : 'Next'; };
+    const go = j => {
+      cur = Math.max(0, Math.min(last, j)); S.lock = Date.now() + 500; paint();
+      sc.scrollTo({ left: cards[cur].offsetLeft, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+    };
+    sc.addEventListener('scroll', () => { if (Date.now() < S.lock) return; const j = Math.round(sc.scrollLeft / (cards[0].offsetWidth + 16)); if (j !== cur) { cur = Math.min(last, j); paint(); } });
+    sc.addEventListener('keydown', e => { if (e.key === 'ArrowRight') { e.preventDefault(); go(cur + 1); } else if (e.key === 'ArrowLeft') { e.preventDefault(); go(cur - 1); } });
+    prev.addEventListener('click', () => go(cur - 1));
+    nextB.addEventListener('click', () => {
+      if (cur < last) return go(cur + 1);
+      store.markLesson(l.id); // not awaited: navigate at once, the write finishes in the background
+      location.hash = i + 1 < c.lessons.length ? '#lesson-' + c.lessons[i + 1].id : '#course-' + c.id;
+    });
+    paint();
+  }
+
+  // ---- shell: nav, render, routing ----
+  function drawNav(active, courseId) {
+    const link = (n, cls) => '<a href="#' + n[0] + '"' + (active === n[0] ? ' aria-current="page"' : '') + '>' + ic(n[2], 24) + '<span>' + n[1] + '</span></a>';
+    document.getElementById('side-nav').innerHTML = NAV.map(link).join('');
+    document.getElementById('tab-nav').innerHTML = NAV.map(link).join('');
+    document.getElementById('side-courses').innerHTML = active === 'learn' ? '<div class="sidec"><p>Courses</p>' + K.courses.map(c => '<a href="#course-' + c.id + '"' + (c.id === courseId ? ' aria-current="true"' : '') + '><span>' + c.title + '</span><span class="num">' + doneCount(c) + '/' + c.lessons.length + '</span></a>').join('') + '</div>' : '';
+  }
+
+  let routeKey = null;
+  function render() {
+    const name = (location.hash || '#home').slice(1), r = resolve(name);
+    const courseId = r.course || (/^course-(.+)$/.exec(name) || [])[1];
+    drawNav(r.nav, courseId);
+    document.title = r.title + ' · Kita';
+    const changed = routeKey !== name; routeKey = name;
+    // tool and ask hosts keep their own state (journal form, answers): draw them once per route
+    if (r.host && !changed) return;
+    main.innerHTML = r.html || '';
+    if (r.host === 'ask') { main.innerHTML = '<h1>Ask</h1>'; main.append(S.toolHost); T.renderAsk(S.toolHost); }
+    else if (r.host) { const h = document.createElement('h1'); h.textContent = r.title; main.append(h, S.toolHost); T.render(r.host, S.toolHost); }
+    if (r.after) r.after();
+    V.mount(main);
+    Object.keys(S.fields).forEach(id => { const el = document.getElementById(id); if (el && 'value' in el && el.value !== S.fields[id]) { el.value = S.fields[id]; el.dispatchEvent(new Event('input', { bubbles: true })); } });
+    if (changed) window.scrollTo(0, 0);
+  }
+
+  function start(data) {
+    if (data && data.fields) S.fields = data.fields;
+    if (data && data.hash && !location.hash) location.hash = data.hash;
+    window.claude?.hot?.snapshot?.(() => ({ hash: location.hash, fields: S.fields }));
+    document.addEventListener('input', e => { if (e.target.id) S.fields[e.target.id] = e.target.value; });
+    document.addEventListener('submit', e => { e.preventDefault(); [...e.target.elements].forEach(x => { if (x.id) delete S.fields[x.id]; }); });
+    document.addEventListener('focusout', () => { if (S.dirty) setTimeout(() => { if (!document.activeElement || !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) { S.dirty = false; render(); } }); });
+    window.addEventListener('hashchange', render);
+    store.subscribe(() => { if (/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '')) S.dirty = true; else render(); });
+    render();
+  }
+  const hot = window.claude && window.claude.hot;
+  if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
+})();
