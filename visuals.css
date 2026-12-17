@@ -120,9 +120,4 @@
 .viz .seg{background:color-mix(in srgb,var(--ink) 9%,var(--card))}
 .viz .seg button[aria-pressed=true]{background:var(--accent);color:#fff}
 .viz .ovl i{outline:0;border-radius:0}
-.viz .nw{white-space:nowrap}
-.viz .lb.tag{background:color-mix(in srgb,var(--card2) 88%,transparent);padding:1px 6px;border-radius:6px}
-.viz .seg{background:color-mix(in srgb,var(--ink) 9%,var(--card))}
-.viz .seg button[aria-pressed=true]{background:var(--accent);color:#fff}
-.viz .ovl i{outline:0;border-radius:0}
 .viz .lb.dn{color:var(--downBadge)}

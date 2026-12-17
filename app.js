@@ -42,14 +42,14 @@
     notify();
   })();
 
-  store.markLesson = async (id, done = true) => { await store.ready; if (!!store.progress.done[id] === !!done) return; if (done) store.progress.done[id] = true; else delete store.progress.done[id]; notify(); return persist(() => be.saveP(store.progress)); };
-  store.toggleStep = async key => { await store.ready; if (store.progress.steps[key]) delete store.progress.steps[key]; else store.progress.steps[key] = true; notify(); return persist(() => be.saveP(store.progress)); };
-  store.addTrade = async t => { await store.ready; store.trades.push(t); notify(); return persist(() => be.saveT(t)); };
-  store.removeTrade = async id => { await store.ready; store.trades = store.trades.filter(t => t.id !== id); notify(); return persist(() => be.delT(id)); };
-  // A failed account write stays observable: keep a device copy, show a notice, reject to the caller.
-  function persist(fn) {
+  store.markLesson = async (id, done = true) => { await store.ready; const was = !!store.progress.done[id]; if (was === !!done) return; if (done) store.progress.done[id] = true; else delete store.progress.done[id]; notify(); return persist(() => be.saveP(store.progress), () => { if (was) store.progress.done[id] = true; else delete store.progress.done[id]; }); };
+  store.toggleStep = async key => { await store.ready; const was = !!store.progress.steps[key]; if (was) delete store.progress.steps[key]; else store.progress.steps[key] = true; notify(); return persist(() => be.saveP(store.progress), () => { if (was) store.progress.steps[key] = true; else delete store.progress.steps[key]; }); };
+  store.addTrade = async t => { await store.ready; store.trades.push(t); notify(); return persist(() => be.saveT(t), () => { store.trades = store.trades.filter(x => x !== t); }); };
+  store.removeTrade = async id => { await store.ready; const old = store.trades.find(t => t.id === id); store.trades = store.trades.filter(t => t.id !== id); notify(); return persist(() => be.delT(id), () => { if (old) store.trades.push(old); }); };
+  // A failed write rolls the in-memory change back, shows a notice and rejects to the caller.
+  function persist(fn, undo) {
     return Promise.resolve().then(fn).catch(() => {
-      try { localStorage.setItem('kita.progress', JSON.stringify(store.progress)); localStorage.setItem('kita.trades', JSON.stringify(store.trades)); } catch (e) { /* no device storage */ }
+      undo(); notify();
       if (typeof document !== 'undefined') {
         let n = document.getElementById('notice');
         if (!n) { n = document.createElement('div'); n.id = 'notice'; n.setAttribute('role', 'status'); document.body.append(n); }
@@ -103,8 +103,8 @@
     const core = K.courses.filter(c => CORE.includes(c.id)), all = core.reduce((a, c) => a.concat(c.lessons), []), n = all.filter(lessonDone).length;
     const info = [
       { done: n === all.length, text: n + ' of ' + all.length + ' lessons done' },
-      { done: pr.count >= 30 && pr.followedRate >= .8 && pr.expectancy > 0, text: pr.count + ' of 30 practice trades · ' + Math.round(pr.followedRate * 100) + '% followed your rules' },
-      { done: rl.count >= 30 && rl.followedRate >= .8, text: rl.count + ' of 30 real trades · ' + Math.round(rl.followedRate * 100) + '% followed your rules' },
+      { done: pr.count >= 30 && pr.followedRate >= .8 && pr.expectancy > 0, text: pr.count + ' of 30 practice trades · ' + (pr.count ? Math.round(pr.followedRate * 100) + '%' : '—') + ' followed your rules' },
+      { done: rl.count >= 30 && rl.followedRate >= .8, text: rl.count + ' of 30 real trades · ' + (rl.count ? Math.round(rl.followedRate * 100) + '%' : '—') + ' followed your rules' },
       { done: rl.spanDays >= 90 && rl.total > 0, text: rl.spanDays + ' of 90 days so far' }
     ];
     return { info, cur: info.findIndex(x => !x.done), core };
@@ -176,6 +176,7 @@
     drawNav(r.nav, courseId);
     document.title = r.title + ' · Kita';
     const changed = routeKey !== name; routeKey = name;
+    if (!r.host) T.cleanup(S.toolHost);
     // tool and ask hosts keep their own state (journal form, answers): draw them once per route
     if ((r.host || r.keep) && !changed) return;
     const focusStep = !changed && document.activeElement && document.activeElement.dataset.step;

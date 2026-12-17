@@ -39,7 +39,7 @@
       L('basics-what', 'What trading actually is', 3, [
         art('chart', 'blue', 'Buy, sell, keep the difference', 'You buy something, like Bitcoin, hoping the price rises, then sell it. The difference is your profit or loss.'),
         art('clock', 'gray', 'Trading vs investing', 'Investors buy and hold for years. Traders buy and sell over hours, days or weeks. Trading is faster, harder, and has more ways to lose.'),
-        art('users', 'orange', 'Someone is on the other side', 'When you buy, someone sells to you because they think price will fall. Many of them are professionals with better tools.'),
+        art('users', 'orange', 'Someone is on the other side', 'When you buy, someone else is selling — another trader, or the app itself. Many traders on the other side are professionals with better tools.'),
         quiz('You buy at ₱100 and sell at ₱92. What happened?', ['You made ₱8', 'You lost ₱8', 'Nothing, it’s only on screen'], 1, 'You sold for less than you paid: an ₱8 loss, plus fees.')
       ]),
       L('basics-price', 'Why prices move', 2, [
@@ -127,11 +127,11 @@
         art('lock', 'gray', 'Not your keys, not your coins', 'If an exchange freezes or fails, coins kept there can get stuck. Small learning amounts are fine on a licensed app.')
       ]),
       L('crypto-spot', 'Spot vs futures', 2, [
-        art('coin', 'green', 'Spot: you own the coin', 'Pay ₱1,000, get ₱1,000 of Bitcoin. If it drops 20% you have ₱800, and you can wait.'),
+        art('coin', 'green', 'Spot: you own the coin', 'Pay ₱1,000, get a bit less than ₱1,000 of Bitcoin after the spread. If it drops 20% you have about ₱800. Nothing forces you to sell, but there’s no promise it comes back.'),
         art('fire', 'red', 'Futures: bets with leverage', 'Futures let you bet up or down with borrowed money. A small move can wipe you out automatically ("liquidation"). Skip them while learning.')
       ]),
       L('crypto-legal', 'What’s legal in the Philippines', 3, [
-        art('bank', 'blue', 'Use a BSP-registered app', 'The Bangko Sentral licenses crypto exchanges (VASPs). PDAX (which powers GCrypto in GCash), Maya and Coins.ph are on its list. Lists change, so check before you sign up.', ['vasp-list', 'bsp']),
+        art('bank', 'blue', 'Use a BSP-registered app', 'The Bangko Sentral licenses crypto exchanges (VASPs). PDAX (which powers GCrypto in GCash), Maya and Coins.ph are on its list. Check the BSP list and SEC advisories before you sign up.', ['vasp-list', 'bsp', 'sec-ph']),
         art('alert', 'red', 'Offshore exchanges are being blocked', 'Since July 2025 the SEC requires crypto platforms to register. It named OKX, Bybit, KuCoin, MEXC, Bitget, Kraken and others as unregistered, and telcos blocked some.', ['sec-casp', 'sec-flag10', 'telco-block']),
         art('shield', 'orange', 'Why it matters to you', 'If an unregistered platform freezes your money, no Philippine regulator can help you get it back.', ['bsp-warning'])
       ])
@@ -147,20 +147,20 @@
         art('clock', 'orange', 'The busiest hours', 'When London and New York overlap: roughly 8pm to 1am Philippine time, shifting an hour when those countries change their clocks.')
       ]),
       L('forex-legal', 'The legal problem in the Philippines', 3, [
-        art('alert', 'red', 'The SEC calls it illegal', 'The SEC has warned for years that forex trading through unregistered brokers is illegal here, and has named brokers like OctaFX, XM, MiTrade, Exness and HFM.', ['sec-forex-2018', 'sec-forex-2026']),
+        art('alert', 'red', 'The SEC calls it illegal', 'The SEC has warned for years that forex trading through unregistered brokers is illegal here. In 2026 it named Exness and HFM.', ['sec-forex-2018', 'sec-forex-2026']),
         art('lock', 'orange', 'What that means for you', 'A licence from another country doesn’t count here. If an unregistered broker keeps your money, you may never get it back.', ['sec-forex-2026']),
         art('book', 'green', 'Our advice', 'Learn forex ideas and practise with fake money for free, but don’t send real money to a forex broker from the Philippines.')
       ])
     ] },
     { id: 'nfts', title: 'NFTs', icon: 'image', blurb: 'What they are and why beginners should skip them.', lessons: [
       L('nfts-what', 'What an NFT is', 2, [
-        art('image', 'blue', 'A receipt on a blockchain', 'An NFT proves you own a specific digital item, like an image or a game character. It’s worth only what the next buyer will pay.'),
+        art('image', 'blue', 'A receipt on a blockchain', 'An NFT is a token that points to a digital item, like an image or a game character. Owning it rarely means owning the image or its rights. It’s worth only what the next buyer will pay.'),
         art('users', 'gray', 'Hard to sell', 'Each NFT is unique, so there may be nobody willing to buy yours at any price.')
       ]),
       L('nfts-axie', 'What happened with Axie', 3, [
         stat('−99%', 'A token that collapsed', 'SLP, Axie Infinity’s reward token, lost over 99% of its peak value.', ['axie']),
         art('alert', 'red', 'The Philippines felt it most', 'Many Filipinos earned from Axie during the pandemic. When prices crashed in 2022, that income vanished, and a $600M+ hack froze withdrawals.', ['axie', 'ronin']),
-        art('shield', 'green', 'Should you trade NFTs?', 'Not as a beginner. Most collections lose almost all their value, and they’re hard to sell. Learn on markets that are easier to exit.')
+        art('shield', 'green', 'Should you trade NFTs?', 'Not as a beginner. Many collections lost almost all their value, and they’re hard to sell. Learn on markets that are easier to exit.', ['axie'])
       ])
     ] },
     { id: 'mind', title: 'Mind and scams', icon: 'brain', blurb: 'Beat your own brain and the people trying to rob you.', lessons: [
@@ -174,7 +174,7 @@
         art('receipt', 'green', 'Use the Kita journal', 'Log every practice trade in Tools. Your Path uses it to tell you when you’re ready for real money.')
       ]),
       L('mind-scams', 'Scams that target Filipinos', 4, [
-        stat('100%', 'Guaranteed returns are a scam', 'No real trader can promise 5% a week. Anyone who does is lying or running a pyramid scheme.'),
+        art('alert', 'red', 'Guaranteed returns are a scam', 'No real trader can promise 5% a week. Anyone who does is lying or running a pyramid scheme.'),
         art('users', 'red', 'Fake mentors and "account managers"', 'They message you on Facebook, Telegram or dating apps, show profit screenshots, then ask you to deposit on their platform. The profits are fake; withdrawals never work.'),
         art('phone', 'orange', 'Fake apps and links', 'Download apps only from the official store, check the developer name, and never log in through links in texts or chats.'),
         art('key', 'red', 'Nobody real asks for your OTP or recovery phrase', 'Not support staff, not the exchange, not GCash. Sharing them hands over your money.'),
@@ -192,10 +192,10 @@
       S('Log every trade in Kita', 'Use the journal in Tools and mark each one "Practice".')
     ] },
     { id: 'crypto-account', title: 'Open a crypto account (BSP-registered)', icon: 'phone', blurb: 'The safe way to buy your first crypto.', steps: [
-      S('Pick a BSP-registered app', 'Options include GCrypto in GCash (run with PDAX), PDAX, Maya and Coins.ph. Check the BSP’s list first; it changes.', ['vasp-list', 'bsp']),
-      S('Check the news on your pick', 'In late 2026 Coins.ph said its BSP license was intact after reports of possible revocation. Search for recent news before you deposit.', ['coinsph-2026']),
+      S('Pick a BSP-registered app', 'Options include GCrypto in GCash (run with PDAX), PDAX, Maya and Coins.ph. Check the BSP list and SEC advisories first; they change.', ['vasp-list', 'bsp', 'sec-ph']),
+      S('Check the news on your pick', 'In October 2026 Coins.ph said its BSP license was intact after reports of possible revocation. Search for recent news before you deposit.', ['coinsph-2026']),
       S('Download from the official store only', 'Check the developer name. Copycat scam apps exist.'),
-      S('Verify your identity', 'You’ll need a valid government ID and a selfie. This "KYC" step is normal and required.'),
+      S('Verify your identity', 'You must be 18 or older. You’ll need a valid government ID and a selfie. This "KYC" step is normal and required.'),
       S('Turn on two-step login', 'Use an authenticator app if offered. Never share the codes with anyone.'),
       S('Cash in a small amount', 'Start with an amount you could lose without it hurting, like ₱500.'),
       S('Do one tiny buy and one tiny sell', 'See the fees and spread for real before any serious trade.')
@@ -249,7 +249,7 @@
     rows: [
       { name: 'Crypto (spot, BSP-registered app)', verdict: 'Best fit, after practice', note: 'Legal on BSP-registered apps, starts at a few hundred pesos, but prices swing hard.', scores: { legal: 3, small: 5, calm: 1, exit: 4 } },
       { name: 'Forex', verdict: 'Learn it, don’t fund it', note: 'SEC says unregistered brokers are illegal here, and leverage is the norm.', scores: { legal: 1, small: 3, calm: 3, exit: 5 } },
-      { name: 'NFTs', verdict: 'Skip for now', note: 'Most lose nearly all their value and are hard to sell.', scores: { legal: 1, small: 2, calm: 1, exit: 1 } },
+      { name: 'NFTs', verdict: 'Skip for now', note: 'Many lost nearly all their value and are hard to sell.', scores: { legal: 1, small: 2, calm: 1, exit: 1 } },
       { name: 'PH stocks (for comparison)', verdict: 'Safest, slower', note: 'SEC-licensed local brokers; not covered in depth here.', scores: { legal: 5, small: 4, calm: 4, exit: 3 } }
     ],
     pick: 'For you: learn and practise for free here first. If your practice numbers hold up, start small with spot crypto on a BSP-registered app. Skip forex brokers and NFTs for now.'

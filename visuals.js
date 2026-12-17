@@ -28,6 +28,7 @@
   const icon = (name, size = 24) => '<svg viewBox="0 0 24 24" width="' + size + '" height="' + size + '" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[name] || '') + '</svg>';
 
   const P = n => '₱' + Number(n).toLocaleString('en-PH', { maximumFractionDigits: 2 });
+  const PP = n => '₱' + Number(n).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const S = n => (n < 0 ? '−' : '+') + P(Math.abs(n));
   const sgn = n => n < 0 ? 'neg' : 'pos';
   const lb = (t, x, y, a = 'c', cls = '') => '<span class="lb a' + a + ' ' + cls + '" style="left:' + x + '%;top:' + y + '%">' + t + '</span>';
@@ -47,7 +48,7 @@
   const CANDLES = [[100.2, 101.8, 99.6, 101.4], [101.4, 102.0, 100.1, 100.6], [100.6, 103.2, 100.4, 102.9], [102.9, 104.1, 101.7, 102.1], [102.1, 104.6, 101.9, 104.2], [104.2, 106.0, 103.4, 105.5], [105.5, 105.8, 103.0, 103.6], [103.6, 107.1, 103.3, 106.6]];
   const candleInfo = (i) => {
     const [o, h, l, c] = CANDLES[i], up = c >= o;
-    return '<span class="pill ' + (up ? 'badge-up' : 'badge-down') + '">' + (up ? 'Up day' : 'Down day') + '</span> <b>Day ' + (i + 1) + '</b><div class="small">Opened ' + P(o) + ', closed ' + P(c) + '. High ' + P(h) + ', low ' + P(l) + '.</div>';
+    return '<span class="pill ' + (up ? 'badge-up' : 'badge-down') + '">' + (up ? 'Up day' : 'Down day') + '</span> <b>Day ' + (i + 1) + '</b><div class="small">Opened ' + PP(o) + ', closed ' + PP(c) + '. High ' + PP(h) + ', low ' + PP(l) + '.</div>';
   };
 
   const smooth = pts => { // Catmull-Rom to cubic bezier path (viewBox units)
@@ -90,6 +91,7 @@
   };
   const readouts = {
     scoreboard: (el, v) => { el.querySelector('[data-o=win]').textContent = v.win + '%'; el.querySelector('[data-o=rr]').textContent = '1 : ' + v.rr; },
+    leverage: (el, v) => el.querySelector('[data-k=lev]').setAttribute('aria-valuetext', v.lev + 'x'),
     onepct: (el, v) => { el.querySelector('[data-o=acct]').textContent = P(v.acct); }
   };
 
@@ -137,7 +139,7 @@
       return wrap('volume', '<div class="vol">' + d.map(col).join('') + lb('Breakout on high volume', 2, 4, 'l', 'up') + '</div><div class="tiny muted">Top: price candles · Bottom: volume (how much was traded)</div>');
     },
     scoreboard() {
-      return wrap('scoreboard', slider('viz-sb-win', 'Win rate: <b data-o="win">40%</b>', 10, 90, 10, 40, 'data-k="win"') + slider('viz-sb-rr', 'Reward vs risk: <b data-o="rr">1 : 2</b>', 0.5, 4, 0.5, 2, 'data-k="rr"') + '<div class="out">' + OUT.scoreboard({ win: 40, rr: 2 }) + '</div>');
+      return wrap('scoreboard', slider('viz-sb-win', 'Win rate: <b data-o="win">40%</b>', 10, 90, 10, 40, 'data-k="win"') + slider('viz-sb-rr', 'Risk : reward <b data-o="rr">1 : 2</b>', 0.5, 4, 0.5, 2, 'data-k="rr"') + '<div class="out">' + OUT.scoreboard({ win: 40, rr: 2 }) + '</div>');
     },
     twotraders() {
       const row = (n, wins, loses, w, l, tot) => '<div class="tr"><div><b>' + n + '</b> <span class="small muted nw">' + wins + ' wins of ' + S(w) + '</span> <span class="small muted nw">' + loses + ' loss' + (loses > 1 ? 'es' : '') + ' of ' + S(l) + '</span></div><div class="sqs">' + sq(10, wins) + '</div><div class="big ' + sgn(tot) + '">' + S(tot) + '</div></div>';
@@ -151,10 +153,10 @@
       return wrap('recovery', rows + '<div class="tiny muted"><span class="key dn"></span> loss <span class="key up"></span> gain needed to get back to even</div>');
     },
     leverage() {
-      return wrap('leverage', slider('viz-lev', 'Leverage', 0, 6, 1, 0, 'data-k="lev"') + '<div class="out">' + OUT.leverage({ lev: 1 }) + '</div>');
+      return wrap('leverage', slider('viz-lev', 'Leverage', 0, 6, 1, 0, 'data-k="lev" aria-valuetext="1x"') + '<div class="out">' + OUT.leverage({ lev: 1 }) + '</div>');
     },
     spread() {
-      return wrap('spread', '<div class="lad"><div class="rowp buy"><span>Buy at</span><b class="num">' + P(102.5) + '</b></div><div class="gapb"><b>Spread ' + P(1) + '</b><span class="small"> — you start ₱1 behind</span></div><div class="rowp sell"><span>Sell at</span><b class="num">' + P(101.5) + '</b></div></div><div class="tiny muted">Buy and sell prices differ slightly. That gap is a cost you pay on every trade.</div>');
+      return wrap('spread', '<div class="lad"><div class="rowp buy"><span>Buy at</span><b class="num">' + PP(102.5) + '</b></div><div class="gapb"><b>Spread ' + PP(1) + '</b><span class="small"> — you start ₱1 behind</span></div><div class="rowp sell"><span>Sell at</span><b class="num">' + PP(101.5) + '</b></div></div><div class="tiny muted">Buy and sell prices differ slightly. That gap is a cost you pay on every trade.</div>');
     },
     pair() {
       const box = (c, r) => '<div class="cur"><b>' + c + '</b><span class="tiny muted">' + r + '</span></div>';
