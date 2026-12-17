@@ -63,3 +63,22 @@ require('../visuals.js');
   assert(V.render({ v: 'nope' }).includes('viz'), 'unknown placeholder');
   console.log('visuals: ok');
 }
+
+// ---- tools ----
+require('../tools.js');
+{
+  const T = window.KitaTools, near = (a, b) => assert(Math.abs(a - b) < 1e-9, a + ' vs ' + b);
+  assert.deepStrictEqual(T.list.map(t => t.id), ['risk', 'scoreboard', 'journal', 'loan']);
+  assert.deepStrictEqual(T.calc.positionSize({ account: 5000, riskPct: 1, entry: 100, stop: 95 }), { riskAmt: 50, units: 10, value: 1000, pctOfAccount: 20 });
+  for (const bad of [{ stop: 100 }, { stop: 120 }, { account: 0 }, { riskPct: -1 }, { entry: NaN }]) assert.strictEqual(T.calc.positionSize({ account: 5000, riskPct: 1, entry: 100, stop: 95, ...bad }), null);
+  assert.deepStrictEqual(T.calc.expectancy({ winRate: 0.4, avgWin: 200, avgLoss: 100, trades: 100 }), { perTrade: 20, total: 2000, wins: 40, losses: 60 });
+  assert.deepStrictEqual(T.calc.loan({ amount: 50000, ratePct: 20, months: 12, lossPct: 50 }), { owe: 60000, interest: 10000, left: 25000, gap: 35000 });
+  const s = T.stats([{ pl: 300, risk: 100, followed: true, date: '2026-01-01' }, { pl: -100, risk: 100, followed: true, date: '2026-01-11' }, { pl: -100, risk: 100, followed: false, date: '2026-01-31' }]);
+  assert.strictEqual(s.count, 3); assert.strictEqual(s.wins, 1); assert.strictEqual(s.losses, 2);
+  near(s.winRate, 1 / 3); assert.strictEqual(s.avgWin, 300); assert.strictEqual(s.avgLoss, 100);
+  near(s.expectancy, 100 / 3); near(s.avgR, 1 / 3); assert.strictEqual(s.total, 100); near(s.followedRate, 2 / 3);
+  assert.strictEqual(s.firstDate, '2026-01-01'); assert.strictEqual(s.lastDate, '2026-01-31'); assert.strictEqual(s.spanDays, 30);
+  const z = T.stats([]); assert.strictEqual(z.count, 0); assert.strictEqual(z.winRate, 0); assert.strictEqual(z.firstDate, null); assert.strictEqual(z.spanDays, 0);
+  const p = T.stats([{ pl: 0, risk: 10, followed: true, date: '2026-01-01' }]); assert.strictEqual(p.count, 1); assert.strictEqual(p.wins + p.losses, 0);
+  console.log('tools: ok');
+}

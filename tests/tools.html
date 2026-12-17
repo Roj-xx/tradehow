@@ -1,0 +1,12 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tools test</title>
+<link rel="stylesheet" href="../base.css"><link rel="stylesheet" href="../visuals.css"><link rel="stylesheet" href="../tools.css"></head>
+<body><main style="max-width:640px;margin:0 auto;padding:16px" class="stack">
+<div class="seg" id="nav"></div><div id="host"></div></main>
+<script src="../content.js"></script><script src="../visuals.js"></script><script src="../tools.js"></script>
+<script>
+const T = KitaTools, host = document.getElementById('host');
+const show = id => id === 'ask' ? T.renderAsk(host) : T.render(id, host);
+document.getElementById('nav').innerHTML = [...T.list.map(t => [t.id, t.title]), ['ask', 'Ask']].map(([id, t]) => '<button type="button" data-t="' + id + '">' + t + '</button>').join('');
+document.getElementById('nav').addEventListener('click', e => e.target.dataset.t && show(e.target.dataset.t));
+show('risk');
+</script></body></html>
