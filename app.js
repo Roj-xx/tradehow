@@ -174,7 +174,7 @@
     const name = (location.hash || '#home').slice(1), r = resolve(name);
     const courseId = r.course || (/^course-(.+)$/.exec(name) || [])[1];
     drawNav(r.nav, courseId);
-    document.title = r.title + ' · Kita';
+    document.title = r.title + ' · TradeHow';
     const changed = routeKey !== name; routeKey = name;
     if (!r.host) T.cleanup(S.toolHost);
     // tool and ask hosts keep their own state (journal form, answers): draw them once per route

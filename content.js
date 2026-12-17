@@ -171,7 +171,7 @@
       ]),
       L('mind-journal', 'Why every trader keeps a journal', 2, [
         art('book', 'blue', 'Your memory lies', 'You remember wins and forget losses. A journal shows your real win rate, average win and loss, and whether you followed your rules.'),
-        art('receipt', 'green', 'Use the Kita journal', 'Log every practice trade in Tools. Your Path uses it to tell you when you’re ready for real money.')
+        art('receipt', 'green', 'Use the TradeHow journal', 'Log every practice trade in Tools. Your Path uses it to tell you when you’re ready for real money.')
       ]),
       L('mind-scams', 'Scams that target Filipinos', 4, [
         art('alert', 'red', 'Guaranteed returns are a scam', 'No real trader can promise 5% a week. Anyone who does is lying or running a pyramid scheme.'),
@@ -189,7 +189,7 @@
       S('Turn on Paper Trading', 'Open any chart, open the trading panel at the bottom and choose Paper Trading. You get pretend money.'),
       S('Use a realistic balance', 'Set the pretend balance close to what you’d really use, not $100,000. Practice should feel real.'),
       S('Use your real rules', '1% risk, a stop-loss on every trade, no leverage.'),
-      S('Log every trade in Kita', 'Use the journal in Tools and mark each one "Practice".')
+      S('Log every trade in TradeHow', 'Use the journal in Tools and mark each one "Practice".')
     ] },
     { id: 'crypto-account', title: 'Open a crypto account (BSP-registered)', icon: 'phone', blurb: 'The safe way to buy your first crypto.', steps: [
       S('Pick a BSP-registered app', 'Options include GCrypto in GCash (run with PDAX), PDAX, Maya and Coins.ph. Check the BSP list and SEC advisories first; they change.', ['vasp-list', 'bsp', 'sec-ph']),
@@ -214,7 +214,7 @@
       S('Test with a tiny amount first', 'Send a small amount and confirm it arrives before moving more. Use the same network on both sides.')
     ] },
     { id: 'forex-safe', title: 'Forex: the safe way to learn', icon: 'globe', blurb: 'Learn it without breaking the rules.', steps: [
-      S('Learn the ideas in Kita and Babypips', 'Both are free.', ['babypips']),
+      S('Learn the ideas in TradeHow and Babypips', 'Both are free.', ['babypips']),
       S('Practise on TradingView paper trading', 'Forex pairs are available with pretend money.', ['tradingview']),
       S('Don’t fund an unregistered broker', 'The SEC has flagged many popular brokers. If something goes wrong, you may not get your money back.', ['sec-forex-2026']),
       S('Check any platform with the SEC', 'Look up the company in the SEC’s advisories before trusting it.', ['sec-ph'])
