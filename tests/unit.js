@@ -1,0 +1,84 @@
+const assert = require('node:assert');
+global.window = global;
+
+// ---- content ----
+require('../content.js');
+const K = window.KITA;
+const VIS = 'art stat quiz candles anatomy trend sr timeframe volume scoreboard twotraders onepct recovery leverage spread pair sessions emotions loan'.split(' ');
+const ICONS = 'home book wallet tools ask chart clock users scale alert shield coin phone key lock bank globe image brain check flag fire receipt sources'.split(' ');
+const TONES = ['blue', 'green', 'red', 'orange', 'gray'];
+const words = s => s.trim().split(/\s+/).length;
+const uniq = (arr, what) => assert.strictEqual(new Set(arr).size, arr.length, 'duplicate ' + what + ' ids');
+
+assert.strictEqual(VIS.length, 19);
+for (const [id, s] of Object.entries(K.sources)) {
+  assert(s.name && s.note, 'source ' + id);
+  assert(s.url.startsWith('https://'), 'source url ' + id);
+}
+const chkSrc = (x, w) => (x.src || []).forEach(id => assert(K.sources[id], 'unknown src ' + id + ' in ' + w));
+const chkCard = (c, w) => {
+  assert(c.t && c.b && c.v, 'card fields in ' + w);
+  assert(VIS.includes(c.v), 'visual ' + c.v + ' in ' + w);
+  assert(words(c.b) <= 45, 'body > 45 words in ' + w + ': ' + c.t);
+  if (c.v === 'art') { assert(ICONS.includes(c.icon), 'icon in ' + w); assert(TONES.includes(c.tone), 'tone in ' + w); }
+  if (c.v === 'stat') assert(c.n, 'stat n in ' + w);
+  if (c.v === 'quiz') {
+    assert(c.q && c.why, 'quiz text in ' + w);
+    assert.strictEqual(c.o.length, 3, 'quiz options in ' + w);
+    assert(Number.isInteger(c.a) && c.a >= 0 && c.a < 3, 'quiz a in ' + w);
+  }
+  chkSrc(c, w);
+};
+assert.strictEqual(K.home.truths.length, 3);
+K.home.truths.forEach(c => chkCard(c, 'home'));
+uniq(K.courses.map(c => c.id), 'course');
+const lessons = K.courses.flatMap(c => c.lessons);
+uniq(lessons.map(l => l.id), 'lesson');
+K.courses.forEach(c => { assert(c.title && c.blurb && ICONS.includes(c.icon), 'course ' + c.id); });
+lessons.forEach(l => { assert(l.title && l.mins > 0 && l.cards.length, 'lesson ' + l.id); l.cards.forEach(c => chkCard(c, l.id)); });
+assert.deepStrictEqual(['basics', 'charts', 'risk'].filter(id => !K.courses.find(c => c.id === id)), []);
+uniq(K.guides.map(g => g.id), 'guide');
+K.guides.forEach(g => {
+  assert(g.title && g.blurb && ICONS.includes(g.icon) && g.steps.length, 'guide ' + g.id);
+  g.steps.forEach(s => { assert(s.t && s.b, 'step in ' + g.id); chkSrc(s, g.id); });
+});
+assert.deepStrictEqual(K.path.map(p => p.id), ['learn', 'practice', 'small', 'grow']);
+K.path.forEach(p => assert(p.title && p.b && typeof p.free === 'boolean'));
+assert.deepStrictEqual(Object.keys(K.markets.labels), ['legal', 'small', 'calm', 'exit']);
+assert(K.markets.rows.length && K.markets.pick);
+K.markets.rows.forEach(r => {
+  assert(r.name && r.verdict && r.note);
+  for (const k of Object.keys(K.markets.labels)) assert(Number.isInteger(r.scores[k]) && r.scores[k] >= 1 && r.scores[k] <= 5, 'score ' + r.name + ' ' + k);
+});
+console.log('content: ok');
+
+// ---- visuals ----
+require('../visuals.js');
+{
+  const V = window.KitaVisuals;
+  for (const n of ICONS) assert(V.ICONS[n] && V.icon(n).startsWith('<svg'), 'icon ' + n);
+  const all = [...K.home.truths, ...lessons.flatMap(l => l.cards)];
+  for (const c of all) { const h = V.render(c); assert(h && h.includes('viz-' + c.v), 'render ' + c.v); }
+  for (const k of VIS) assert(all.some(c => c.v === k), 'no card uses ' + k);
+  assert(V.render({ v: 'nope' }).includes('viz'), 'unknown placeholder');
+  console.log('visuals: ok');
+}
+
+// ---- tools ----
+require('../tools.js');
+{
+  const T = window.KitaTools, near = (a, b) => assert(Math.abs(a - b) < 1e-9, a + ' vs ' + b);
+  assert.deepStrictEqual(T.list.map(t => t.id), ['risk', 'scoreboard', 'journal', 'loan']);
+  assert.deepStrictEqual(T.calc.positionSize({ account: 5000, riskPct: 1, entry: 100, stop: 95 }), { riskAmt: 50, units: 10, value: 1000, pctOfAccount: 20 });
+  for (const bad of [{ stop: 100 }, { stop: 120 }, { account: 0 }, { riskPct: -1 }, { entry: NaN }]) assert.strictEqual(T.calc.positionSize({ account: 5000, riskPct: 1, entry: 100, stop: 95, ...bad }), null);
+  assert.deepStrictEqual(T.calc.expectancy({ winRate: 0.4, avgWin: 200, avgLoss: 100, trades: 100 }), { perTrade: 20, total: 2000, wins: 40, losses: 60 });
+  assert.deepStrictEqual(T.calc.loan({ amount: 50000, ratePct: 20, months: 12, lossPct: 50 }), { owe: 60000, interest: 10000, left: 25000, gap: 35000 });
+  const s = T.stats([{ pl: 300, risk: 100, followed: true, date: '2026-01-01' }, { pl: -100, risk: 100, followed: true, date: '2026-01-11' }, { pl: -100, risk: 100, followed: false, date: '2026-01-31' }]);
+  assert.strictEqual(s.count, 3); assert.strictEqual(s.wins, 1); assert.strictEqual(s.losses, 2);
+  near(s.winRate, 1 / 3); assert.strictEqual(s.avgWin, 300); assert.strictEqual(s.avgLoss, 100);
+  near(s.expectancy, 100 / 3); near(s.avgR, 1 / 3); assert.strictEqual(s.total, 100); near(s.followedRate, 2 / 3);
+  assert.strictEqual(s.firstDate, '2026-01-01'); assert.strictEqual(s.lastDate, '2026-01-31'); assert.strictEqual(s.spanDays, 30);
+  const z = T.stats([]); assert.strictEqual(z.count, 0); assert.strictEqual(z.winRate, 0); assert.strictEqual(z.firstDate, null); assert.strictEqual(z.spanDays, 0);
+  const p = T.stats([{ pl: 0, risk: 10, followed: true, date: '2026-01-01' }]); assert.strictEqual(p.count, 1); assert.strictEqual(p.wins + p.losses, 0);
+  console.log('tools: ok');
+}

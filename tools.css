@@ -1,0 +1,10 @@
+.tool-big{font-size:24px;font-weight:700;letter-spacing:-0.02em}
+.tool-warn{color:var(--warn);background:var(--warnSoft);border-radius:12px;padding:10px 12px;font-size:15px;font-weight:600}
+.tool-warn[hidden]{display:none}
+.tool-trade{justify-content:space-between;flex-wrap:nowrap;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)}
+.tool-chip{font-size:15px;font-weight:500}
+#ask-out[hidden]{display:none}
+.card .btn,.card .tool-chip{background:var(--card2)}
+.card .btn-primary{background:var(--accent)}
+.tool-chk{min-height:44px;align-items:center}
+.tool-chk label{min-height:44px;display:inline-flex;align-items:center}
