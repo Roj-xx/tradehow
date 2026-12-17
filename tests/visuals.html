@@ -1,0 +1,14 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Visuals</title>
+<link rel="stylesheet" href="../base.css"><link rel="stylesheet" href="../visuals.css">
+<style>body{padding:12px}.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:16px;align-items:start}.g h3{margin:0 0 6px}.wide{grid-column:1/-1}</style></head>
+<body><div class="g" id="g"></div>
+<script src="../content.js"></script><script src="../visuals.js"></script>
+<script>
+const seen = {}, cards = [...KITA.home.truths];
+KITA.courses.forEach(c => c.lessons.forEach(l => l.cards.forEach(x => cards.push(x))));
+const list = cards.filter(c => { if (c.v === 'art' || c.v === 'stat') return true; if (seen[c.v]) return false; return seen[c.v] = true; });
+const done = {};
+document.getElementById('g').innerHTML = list.filter(c => { const k = c.v + (c.v === 'art' ? c.icon : c.v === 'stat' ? c.n : ''); return !done[k] && (done[k] = 1); })
+  .map(c => '<div><h3>' + c.v + ': ' + c.t + '</h3>' + KitaVisuals.render(c) + '</div>').join('');
+KitaVisuals.mount(document.body);
+</script></body></html>

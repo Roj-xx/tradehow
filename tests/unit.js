@@ -51,3 +51,15 @@ K.markets.rows.forEach(r => {
   for (const k of Object.keys(K.markets.labels)) assert(Number.isInteger(r.scores[k]) && r.scores[k] >= 1 && r.scores[k] <= 5, 'score ' + r.name + ' ' + k);
 });
 console.log('content: ok');
+
+// ---- visuals ----
+require('../visuals.js');
+{
+  const V = window.KitaVisuals;
+  for (const n of ICONS) assert(V.ICONS[n] && V.icon(n).startsWith('<svg'), 'icon ' + n);
+  const all = [...K.home.truths, ...lessons.flatMap(l => l.cards)];
+  for (const c of all) { const h = V.render(c); assert(h && h.includes('viz-' + c.v), 'render ' + c.v); }
+  for (const k of VIS) assert(all.some(c => c.v === k), 'no card uses ' + k);
+  assert(V.render({ v: 'nope' }).includes('viz'), 'unknown placeholder');
+  console.log('visuals: ok');
+}
