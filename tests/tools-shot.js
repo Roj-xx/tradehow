@@ -16,6 +16,10 @@ const path = require('node:path');
     await p.click('#tool-journal-form button[type=submit]');
     const list = await p.locator('#tool-journal-list').innerText();
     if (!list.includes('Crypto <b>x</b>') || !list.includes('-\u20B1120')) errs.push('trade not listed at ' + w);
+    if (await p.locator('#tool-journal-pl').getAttribute('inputmode') !== 'text') errs.push('result field needs a minus-capable keyboard');
+    await p.locator('#tool-journal-pl').fill('-100'); await p.locator('#tool-journal-risk').fill('50');
+    await p.click('#tool-journal-form button[type=submit]');
+    if (!(await p.locator('#tool-journal-list').innerText()).includes('-\u20B1100')) errs.push('-100 not listed as a loss at ' + w);
     await p.click('[data-t=ask]'); await p.click('#ask-go'); await p.fill('#ask-q', 'x'); await p.click('#ask-go');
     if (!(await p.locator('#ask-out').innerText()).includes("isn't available")) errs.push('ask fallback missing');
     for (const t of ['scoreboard', 'loan']) { await p.click('[data-t=' + t + ']'); }

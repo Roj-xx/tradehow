@@ -48,7 +48,7 @@
     removeTrade(id) { this.trades = this.trades.filter(t => t.id !== id); this.subs.forEach(f => f()); return Promise.resolve(); },
     subscribe(f) { this.subs.push(f); return () => { this.subs = this.subs.filter(x => x !== f); }; } };
   const store = () => window.KitaStore || mem;
-  const field = (tool, id, label, val, extra) => '<div class="stack" style="gap:4px"><label for="tool-' + tool + '-' + id + '">' + label + '</label><input id="tool-' + tool + '-' + id + '" inputmode="decimal" value="' + esc(val) + '" ' + (extra || '') + '></div>';
+  const field = (tool, id, label, val, extra) => '<div class="stack" style="gap:4px"><label for="tool-' + tool + '-' + id + '">' + label + '</label><input id="tool-' + tool + '-' + id + '" value="' + esc(val) + '" ' + (extra || '') + ' inputmode="decimal"></div>';
   const num = (el, id, tool) => { const v = el.querySelector('#tool-' + tool + '-' + id).value.trim(); return v === '' ? NaN : Number(v); };
   const live = (el, fn) => { el.addEventListener('input', fn, { signal: el._tAb.signal }); fn(); };
   const shell = (el, title, body, out) => { el.innerHTML = '<div class="stack"><div class="card stack"><h2>' + title + '</h2>' + body + '</div><div class="card stack tool-out" aria-live="polite">' + out + '</div></div>'; return el.querySelector('.tool-out'); };
@@ -92,7 +92,7 @@
         '<div class="stack" style="gap:4px"><label for="tool-journal-date">Date</label><input id="tool-journal-date" type="date" value="' + today + '"></div>' +
         '<div class="stack" style="gap:4px"><label for="tool-journal-market">Market</label><input id="tool-journal-market" placeholder="Crypto, forex, stocks" maxlength="40"></div>' +
         '<div class="seg" role="group" aria-label="Practice or real"><button type="button" data-mode="practice" aria-pressed="true">Practice</button><button type="button" data-mode="real" aria-pressed="false">Real</button></div>' +
-        field('journal', 'pl', 'Result (\u20B1, negative if you lost)', '') + field('journal', 'risk', 'Amount you risked (\u20B1)', '') +
+        field('journal', 'pl', 'Result (\u20B1, negative if you lost)', '', 'inputmode="text"') + field('journal', 'risk', 'Amount you risked (\u20B1)', '') +
         '<div class="row"><input type="checkbox" id="tool-journal-followed" checked><label for="tool-journal-followed">I followed my rules</label></div>' +
         '<div class="stack" style="gap:4px"><label for="tool-journal-note">Note</label><textarea id="tool-journal-note" rows="2" maxlength="300"></textarea></div>' +
         '<p class="tool-warn" id="tool-journal-err" hidden></p><button class="btn btn-primary btn-block" type="submit">Add trade</button><p class="tiny muted" id="tool-journal-where"></p></form>' +
