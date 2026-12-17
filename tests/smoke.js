@@ -23,6 +23,32 @@ const shot = ['home', 'lesson-' + K.courses[0].lessons[0].id, 'guide-' + K.guide
     for (let i = 0; i < 40 && (await p.locator('#next').innerText()) !== 'Mark as done'; i++) await p.click('#next');
     await p.click('#next');
     if (!(await p.evaluate(() => location.hash)).endsWith(L[1].id)) errs.push(tag + ' mark as done did not move to next lesson');
+    // guide: toggling a step keeps focus on that step's button
+    await p.goto(base + '#guide-' + K.guides[0].id); await p.reload();
+    const sb = p.locator('[data-step]').first(), was = await sb.getAttribute('aria-checked');
+    await sb.click();
+    if (await p.evaluate(() => document.activeElement.dataset.step) !== await sb.getAttribute('data-step')) errs.push(tag + ' guide focus lost');
+    if (await sb.getAttribute('aria-checked') === was) errs.push(tag + ' guide step did not flip');
+    // lesson: a store change must not rebuild the scroller
+    await p.goto(base + '#lesson-' + L[0].id); await p.reload();
+    await p.click('#next'); await p.waitForFunction(() => document.querySelector('.scroller').scrollLeft > 50);
+    await p.evaluate(() => KitaStore.toggleStep('x:0')); await p.waitForTimeout(200);
+    if (await p.evaluate(() => document.querySelector('.scroller').scrollLeft) < 50) errs.push(tag + ' lesson scroller reset by store change');
+    await ctx.close();
+  }
+  // failing account write shows a notice
+  {
+    const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 }), p = await ctx.newPage();
+    p.on('console', m => m.type() === 'error' && errs.push('fake-db console: ' + m.text())); p.on('pageerror', e => errs.push('fake-db pageerror: ' + e));
+    await p.addInitScript(() => {
+      const doc = { get: async () => ({ exists: false, data: () => ({}) }), set: async () => { throw new Error('nope'); }, delete: async () => { throw new Error('nope'); } };
+      const db = { doc: () => doc, collection: () => ({ get: async () => ({ docs: [] }), doc: () => doc }) };
+      window.claude = { use: async n => n === 'db' ? db : n === 'user' ? { id: async () => 'u1' } : null };
+    });
+    await p.goto(base + '#lesson-' + K.courses[0].lessons[0].id);
+    for (let i = 0; i < 40 && (await p.locator('#next').innerText()) !== 'Mark as done'; i++) await p.click('#next');
+    await p.click('#next');
+    await p.waitForSelector('#notice', { timeout: 3000 }).catch(() => errs.push('no save-failure notice'));
     await ctx.close();
   }
   await b.close();

@@ -8,7 +8,7 @@
   const store = { mode: 'memory', progress: { done: {}, steps: {} }, trades: [], subscribe(f) { subs.push(f); return () => { const i = subs.indexOf(f); if (i >= 0) subs.splice(i, 1); }; } };
   let be = { saveP() {}, saveT() {}, delT() {} };
   const chain = {}; // one write at a time per doc
-  const queue = (k, fn) => (chain[k] = (chain[k] || Promise.resolve()).then(fn).catch(() => {}));
+  const queue = (k, fn) => { const run = (chain[k] || Promise.resolve()).then(fn); chain[k] = run.catch(() => {}); return run; };
   const clean = p => ({ done: Object.assign({}, p && p.done), steps: Object.assign({}, p && p.steps) });
 
   function deviceBackend() {
@@ -42,10 +42,23 @@
     notify();
   })();
 
-  store.markLesson = async (id, done = true) => { await store.ready; if (!!store.progress.done[id] === !!done) return; if (done) store.progress.done[id] = true; else delete store.progress.done[id]; notify(); return be.saveP(store.progress); };
-  store.toggleStep = async key => { await store.ready; if (store.progress.steps[key]) delete store.progress.steps[key]; else store.progress.steps[key] = true; notify(); return be.saveP(store.progress); };
-  store.addTrade = async t => { await store.ready; store.trades.push(t); notify(); return be.saveT(t); };
-  store.removeTrade = async id => { await store.ready; store.trades = store.trades.filter(t => t.id !== id); notify(); return be.delT(id); };
+  store.markLesson = async (id, done = true) => { await store.ready; if (!!store.progress.done[id] === !!done) return; if (done) store.progress.done[id] = true; else delete store.progress.done[id]; notify(); return persist(() => be.saveP(store.progress)); };
+  store.toggleStep = async key => { await store.ready; if (store.progress.steps[key]) delete store.progress.steps[key]; else store.progress.steps[key] = true; notify(); return persist(() => be.saveP(store.progress)); };
+  store.addTrade = async t => { await store.ready; store.trades.push(t); notify(); return persist(() => be.saveT(t)); };
+  store.removeTrade = async id => { await store.ready; store.trades = store.trades.filter(t => t.id !== id); notify(); return persist(() => be.delT(id)); };
+  // A failed account write stays observable: keep a device copy, show a notice, reject to the caller.
+  function persist(fn) {
+    return Promise.resolve().then(fn).catch(() => {
+      try { localStorage.setItem('kita.progress', JSON.stringify(store.progress)); localStorage.setItem('kita.trades', JSON.stringify(store.trades)); } catch (e) { /* no device storage */ }
+      if (typeof document !== 'undefined') {
+        let n = document.getElementById('notice');
+        if (!n) { n = document.createElement('div'); n.id = 'notice'; n.setAttribute('role', 'status'); document.body.append(n); }
+        n.textContent = "Couldn't save to your Claude account. Try again.";
+        clearTimeout(n._t); n._t = setTimeout(() => n.remove(), 6000);
+      }
+      throw Object.assign(new Error('save failed'), { kitaSave: true });
+    });
+  }
   window.KitaStore = store;
 
   if (typeof document === 'undefined') return;
@@ -78,7 +91,7 @@
     if (name === 'ask') return { title: 'Ask', nav: 'ask', host: 'ask' };
     if (name === 'sources') return { title: 'Sources', html: '<h1>Sources</h1><div class="list">' + Object.values(K.sources).map(s => '<div class="srow"><a href="' + s.url + '" target="_blank" rel="noopener">' + s.name + '</a><span class="small muted">' + s.note + '</span></div>').join('') + '</div>' };
     if ((m = /^course-(.+)$/.exec(name)) && course(m[1])) return { title: course(m[1]).title, nav: 'learn', html: courseV(course(m[1])) };
-    if ((m = /^lesson-(.+)$/.exec(name))) for (const c of K.courses) { const i = c.lessons.findIndex(l => l.id === m[1]); if (i >= 0) return { title: c.lessons[i].title, nav: 'learn', course: c.id, html: lessonV(c, i), after: () => wireLesson(c, i) }; }
+    if ((m = /^lesson-(.+)$/.exec(name))) for (const c of K.courses) { const i = c.lessons.findIndex(l => l.id === m[1]); if (i >= 0) return { title: c.lessons[i].title, nav: 'learn', course: c.id, keep: true, html: lessonV(c, i), after: () => wireLesson(c, i) }; }
     if ((m = /^guide-(.+)$/.exec(name)) && K.guides.find(g => g.id === m[1])) { const g = K.guides.find(x => x.id === m[1]); return { title: g.title, nav: 'setup', html: guideV(g), after: () => wireGuide(g) }; }
     if ((m = /^tool-(.+)$/.exec(name)) && T.list.find(t => t.id === m[1])) return { title: T.list.find(t => t.id === m[1]).title, nav: 'tools', host: m[1], html: back('#tools', 'Tools') };
     return { title: 'Your trading path', nav: 'home', name: 'home', html: homeV() };
@@ -118,11 +131,11 @@
   const setupV = () => '<h1>Setup</h1><p class="muted lead">Step-by-step guides for the Philippines</p><div class="cards two">' + K.guides.map(g => item('#guide-' + g.id, g.icon, g.title, g.blurb, '<span class="small num">' + guideDone(g) + ' of ' + g.steps.length + ' steps done</span>' + bar(guideDone(g), g.steps.length))).join('') + '</div>';
   const toolsV = () => '<h1>Tools</h1><div class="cards two">' + T.list.map(t => item('#tool-' + t.id, t.icon, t.title, t.blurb)).join('') + '</div>';
   const guideV = g => back('#setup', 'Setup') + '<h1>' + g.title + '</h1><p class="muted lead">' + g.blurb + '</p><div class="stack">' + g.steps.map((s, i) => '<div class="card chk"><button type="button" data-step="' + g.id + ':' + i + '" role="checkbox" aria-checked="' + !!P().steps[g.id + ':' + i] + '" aria-label="Mark step done: ' + esc(s.t) + '"><span class="circ' + (P().steps[g.id + ':' + i] ? ' done' : '') + '">' + (P().steps[g.id + ':' + i] ? tick : '') + '</span></button><div class="txt"><h3>' + s.t + '</h3><p class="small">' + s.b + '</p>' + srcLinks(s.src) + '</div></div>').join('') + '</div>';
-  function wireGuide() { main.querySelectorAll('[data-step]').forEach(b => b.addEventListener('click', () => store.toggleStep(b.dataset.step))); }
+  function wireGuide() { main.querySelectorAll('[data-step]').forEach(b => b.addEventListener('click', () => store.toggleStep(b.dataset.step).catch(() => {}))); }
 
   function lessonV(c, i) {
     const l = c.lessons[i];
-    const cards = l.cards.map(k => '<article class="lc">' + V.render(k) + (k.v === 'quiz' ? '' : '<div class="txt"><h2>' + k.t + '</h2><p>' + k.b + '</p>' + srcLinks(k.src) + '</div>') + '</article>').join('');
+    const cards = l.cards.map(k => '<article class="lc' + (k.v === 'quiz' ? ' solo' : '') + '">' + V.render(k) + (k.v === 'quiz' ? '' : '<div class="txt"><h2>' + k.t + '</h2><p>' + k.b + '</p>' + srcLinks(k.src) + '</div>') + '</article>').join('');
     return '<div class="topbar">' + back('#course-' + c.id, c.title) + '<span class="small muted">Lesson ' + (i + 1) + ' of ' + c.lessons.length + '</span></div><div class="caps" aria-hidden="true">' +
       c.lessons.map((x, j) => '<i class="' + (j === i ? 'cur' : lessonDone(x) ? 'on' : '') + '"></i>').join('') + '</div><h1>' + l.title + '</h1>' +
       '<div class="scroller" tabindex="0" role="region" aria-label="Lesson cards">' + cards + '</div><div class="pager" aria-hidden="true">' + l.cards.map(() => '<i></i>').join('') + '</div>' +
@@ -142,7 +155,7 @@
     prev.addEventListener('click', () => go(cur - 1));
     nextB.addEventListener('click', () => {
       if (cur < last) return go(cur + 1);
-      store.markLesson(l.id); // not awaited: navigate at once, the write finishes in the background
+      store.markLesson(l.id).catch(() => {}); // not awaited: navigate at once, the write finishes in the background
       location.hash = i + 1 < c.lessons.length ? '#lesson-' + c.lessons[i + 1].id : '#course-' + c.id;
     });
     paint();
@@ -164,13 +177,15 @@
     document.title = r.title + ' · Kita';
     const changed = routeKey !== name; routeKey = name;
     // tool and ask hosts keep their own state (journal form, answers): draw them once per route
-    if (r.host && !changed) return;
+    if ((r.host || r.keep) && !changed) return;
+    const focusStep = !changed && document.activeElement && document.activeElement.dataset.step;
     main.innerHTML = r.html || '';
     if (r.host === 'ask') { main.innerHTML = '<h1>Ask</h1>'; main.append(S.toolHost); T.renderAsk(S.toolHost); }
     else if (r.host) { const h = document.createElement('h1'); h.textContent = r.title; main.append(h, S.toolHost); T.render(r.host, S.toolHost); }
     if (r.after) r.after();
     V.mount(main);
     Object.keys(S.fields).forEach(id => { const el = document.getElementById(id); if (el && 'value' in el && el.value !== S.fields[id]) { el.value = S.fields[id]; el.dispatchEvent(new Event('input', { bubbles: true })); } });
+    if (focusStep) { const f = main.querySelector('[data-step="' + focusStep + '"]'); if (f) f.focus(); }
     if (changed) window.scrollTo(0, 0);
   }
 
@@ -182,6 +197,7 @@
     document.addEventListener('submit', e => { e.preventDefault(); [...e.target.elements].forEach(x => { if (x.id) delete S.fields[x.id]; }); });
     document.addEventListener('focusout', () => { if (S.dirty) setTimeout(() => { if (!document.activeElement || !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) { S.dirty = false; render(); } }); });
     window.addEventListener('hashchange', render);
+    window.addEventListener('unhandledrejection', e => { if (e.reason && e.reason.kitaSave) e.preventDefault(); }); // already shown in the notice
     store.subscribe(() => { if (/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '')) S.dirty = true; else render(); });
     render();
   }
