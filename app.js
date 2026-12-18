@@ -88,6 +88,7 @@
     if (name === 'learn') return { title: 'Learn', nav: 'learn', html: learnV() };
     if (name === 'setup') return { title: 'Setup', nav: 'setup', html: setupV() };
     if (name === 'tools') return { title: 'Tools', nav: 'tools', html: toolsV() };
+    if (name === 'book') return { title: 'Book', nav: 'learn', host: 'book' };
     if (name === 'ask') return { title: 'Ask', nav: 'ask', host: 'ask' };
     if (name === 'sources') return { title: 'Sources', html: '<h1>Sources</h1><div class="list">' + Object.values(K.sources).map(s => '<div class="srow"><a href="' + s.url + '" target="_blank" rel="noopener">' + s.name + '</a><span class="small muted">' + s.note + '</span></div>').join('') + '</div>' };
     if ((m = /^course-(.+)$/.exec(name)) && course(m[1])) return { title: course(m[1]).title, nav: 'learn', html: courseV(course(m[1])) };
@@ -129,7 +130,7 @@
   const ext = svg('<path d="M8 16 16 8M9 8h7v7"/>');
   const vlink = (v, note) => '<a class="vid" href="' + v.url + '" target="_blank" rel="noopener"><span class="tile">' + ic('play', 24) + '</span><span class="grow"><h3>' + v.title + '</h3><span class="small muted">' + (v.channel ? v.channel + (note ? ' · ' + v.note : '') : (note ? v.note : 'YouTube')) + '</span></span><span class="ext">' + ext + '</span></a>';
   const videosOf = id => (K.videos || []).filter(v => /^https:\/\//.test(v.url) && v.lessons.includes(id));
-  const learnV = () => '<h1>Learn</h1><div class="cards two">' + K.courses.map(c => item('#course-' + c.id, c.icon, c.title, c.blurb, '<span class="small num">' + doneCount(c) + ' of ' + c.lessons.length + ' done</span>' + bar(doneCount(c), c.lessons.length))).join('') + '</div>' +
+  const learnV = () => '<h1>Learn</h1><div class="cards two">' + item('#book', 'book', 'Read it as a book', 'Every lesson, guide and chart, page by page. Download the PDF to print.') + K.courses.map(c => item('#course-' + c.id, c.icon, c.title, c.blurb, '<span class="small num">' + doneCount(c) + ' of ' + c.lessons.length + ' done</span>' + bar(doneCount(c), c.lessons.length))).join('') + '</div>' +
     '<h2>Videos</h2><p class="muted lead">Free videos worth your time. They open in a new tab.</p><div class="cards two">' + (K.videos || []).filter(v => /^https:\/\//.test(v.url)).map(v => vlink(v, 1)).join('') + '</div>';
   const courseV = c => back('#learn', 'Learn') + '<h1>' + c.title + '</h1><p class="muted lead">' + c.blurb + '</p><div class="list">' + c.lessons.map((l, i) => '<a href="#lesson-' + l.id + '"><span class="circ' + (lessonDone(l) ? ' done' + (S.pop === l.id ? ' pop' : '') : '') + '">' + (lessonDone(l) ? tick : i + 1) + '</span><span class="grow" style="flex:1"><h3>' + l.title + '</h3><span class="small muted">' + l.mins + ' min</span></span><span class="muted">' + chevR + '</span></a>').join('') + '</div>';
   const setupV = () => '<h1>Setup</h1><p class="muted lead">Step-by-step guides for the Philippines</p><div class="cards two">' + K.guides.map(g => item('#guide-' + g.id, g.icon, g.title, g.blurb, '<span class="small num">' + guideDone(g) + ' of ' + g.steps.length + ' steps done</span>' + bar(guideDone(g), g.steps.length))).join('') + '</div>';
@@ -212,7 +213,8 @@
     main.classList.toggle('enter', anim);
     const focusStep = !changed && document.activeElement && document.activeElement.dataset.step;
     main.innerHTML = r.html || '';
-    if (r.host === 'ask') { main.innerHTML = '<h1>Ask</h1>'; main.append(S.toolHost); T.renderAsk(S.toolHost); }
+    if (r.host === 'book') KitaBook.render(main);
+    else if (r.host === 'ask') { main.innerHTML = '<h1>Ask</h1>'; main.append(S.toolHost); T.renderAsk(S.toolHost); }
     else if (r.host) { const h = document.createElement('h1'); h.textContent = r.title; main.append(h, S.toolHost); T.render(r.host, S.toolHost); }
     if (r.after) r.after();
     if (anim) stagger();

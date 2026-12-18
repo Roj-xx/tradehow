@@ -1,6 +1,6 @@
 // TradeHow book mode: a flipbook (render) and a fixed list of A-sheet pages (pages), built only from KITA + KitaVisuals.
 (function () {
-  const TOC_PER = 15, W = 400, H = 566, BODY_H = 462, GAP = 12; // design size of one sheet in px; BODY_H = room for blocks
+  const TOC_PER = 18, W = 400, H = 566, BODY_H = 462, GAP = 12; // design size of one sheet in px; BODY_H = room for blocks
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const https = u => /^https:\/\//.test(u || '') ? u : '';
   const ref = (id, label) => '<a class="bk-ref" data-pg="§p:' + id + '§" href="#pg-§p:' + id + '§">' + label + '</a>';
@@ -37,8 +37,7 @@
 
     // cover, contents, truths
     secs.push({ id: 'cover', items: [{ id: 'cover', kind: 'cover', blocks: [] }] });
-    const tocN = K.courses.length + 1 + 1 + (K.videos && K.videos.length ? 1 : 0) + 1 + 1 + 1 + 1; // courses + guides, gallery, glossary, videos, sources, answers
-    secs.push({ id: 'contents', items: [{ id: 'contents', title: 'Contents', blocks: [{ html: '§contents0§' }], more: Math.ceil(tocN / TOC_PER) - 1 }] });
+    secs.push({ id: 'contents', items: [{ id: 'contents', title: 'Contents', blocks: [{ html: '§contents0§' }], more: 0 }] });
     const pathB = K.path.map(p => '<div class="bk-b bk-step"><span class="bk-box"></span><div><h3>' + txt(p.title) + (p.free ? ' (free)' : '') + '</h3><p>' + txt(p.b) + '</p></div></div>').join('');
     secs.push({ id: 'truths', items: [{ id: 'truths', title: 'Three honest truths', blocks: K.home.truths.map(cardBlock).concat([{ html: '<h2 class="bk-h2">Your path</h2>' }, { html: pathB }]) }] });
 
@@ -84,6 +83,7 @@
     const ak = [];
     answers.forEach(a => { a.qs.forEach((b, i) => { ak.push({ html: '<div class="bk-b bk-ak"><span class="bk-akh">' + (i === 0 ? '<b>' + txt(a.c.title) + ': ' + txt(a.l.title) + '</b>' : '') + '</span><p><b>' + (i + 1) + '. ' + b.ans + '</b> ' + txt(b.quiz.o[b.quiz.a]) + '</p></div>' }); }); });
     secs.push({ id: 'answers', items: [{ id: 'sec-answers', title: 'Answer key', blocks: [{ html: '<p class="bk-lead">Quick-check answers, in lesson order.</p>' }].concat(ak) }] });
+    secs[1].items[0].more = Math.max(0, Math.ceil(secs.filter(x => !/^(cover|contents|truths)$/.test(x.id)).length / TOC_PER) - 1); // one contents line per section
     return secs;
   }
 
@@ -97,7 +97,10 @@
       pack(blocks) {
         const out = []; let cur = [], used = 0;
         blocks.forEach(b => {
-          const h = height(b.html) + GAP;
+          let h = height(b.html) + GAP, raw = b.html, z = 1;
+          for (let k = 0; k < 4 && h - GAP > BODY_H; k++) { // taller than a sheet: shrink it to fit (zoom re-flows, so measure again)
+            z *= BODY_H / (h - GAP) * 0.97; b = { ...b, html: '<div class="bk-fit" style="zoom:' + z.toFixed(3) + '">' + raw + '</div>' }; h = height(b.html) + GAP;
+          }
           if (cur.length && used + h > BODY_H + GAP) { out.push(cur); cur = []; used = 0; }
           cur.push(b); used += h;
         });
@@ -115,29 +118,27 @@
     secs.forEach(s => s.items.forEach(it => {
       const first = pgs.length;
       if (it.kind === 'cover') { add(it.id, { kind: 'cover', title: '', html: '' }); return; }
-      if (it.kind === 'course') {
-        const c = it.course;
-        add(it.id, { kind: 'course', title: c.title, html: '<div class="bk-ctitle"><span class="bk-ic big">' + window.KitaVisuals.icon(c.icon || 'book', 44) + '</span><h1>' + esc(c.title) + '</h1><p class="bk-lead">' + txt(c.blurb) + '</p></div><ul class="bk-toc">' + c.lessons.map(l => '<li>' + ref('lesson-' + l.id, esc(l.title)) + '<i></i><span>§p:lesson-' + l.id + '§</span></li>').join('') + '</ul>' });
-        toc.push([it.id, it.title]); return;
+      if (it.kind === 'course' || it.kind === 'index') { // title block, then one row per lesson/guide so long lists flow onto more sheets
+        const c = it.course || it, rows = it.kind === 'course' ? c.lessons.map(l => ['lesson-' + l.id, l.title]) : it.list.map(l => [l[0], l[1]]);
+        it.blocks = [{ html: '<div class="bk-b bk-ctitle"><span class="bk-ic big">' + window.KitaVisuals.icon(c.icon || 'check', 44) + '</span><h1>' + esc(c.title) + '</h1><p class="bk-lead">' + txt(c.blurb) + '</p></div>' }]
+          .concat(rows.map(r => ({ html: '<div class="bk-b bk-row">' + ref(r[0], esc(r[1])) + '<i></i><span>§p:' + r[0] + '§</span></div>' })));
+        it.noTitle = true; toc.push([it.id, it.title]);
       }
-      if (it.kind === 'index') {
-        add(it.id, { kind: 'course', title: it.title, html: '<div class="bk-ctitle"><span class="bk-ic big">' + window.KitaVisuals.icon('check', 44) + '</span><h1>' + esc(it.title) + '</h1><p class="bk-lead">' + esc(it.blurb) + '</p></div><ul class="bk-toc">' + it.list.map(l => '<li>' + ref(l[0], esc(l[1])) + '<i></i><span>§p:' + l[0] + '§</span></li>').join('') + '</ul>' });
-        toc.push([it.id, it.title]); return;
-      }
-      const h1 = '<h2 class="bk-h1">' + esc(it.title) + '</h2>';
+      const h1 = it.noTitle ? '' : '<h2 class="bk-h1">' + esc(it.title) + '</h2>';
       if (it.id === 'contents') it.blocks[0].html = h1 + it.blocks[0].html;
       else it.blocks[0] = { ...it.blocks[0], html: h1 + it.blocks[0].html };
       let groups = it.id === 'contents' ? [it.blocks] : pk.pack(it.blocks);
       if (it.id === 'contents') for (let k = 1; k <= it.more; k++) groups.push([{ html: '<h2 class="bk-h1">Contents (continued)</h2>§contents' + k + '§' }]);
       groups.forEach((g, n) => {
         const ans = g.filter(b => b.ans).map(b => b.ans);
-        add(n === 0 ? it.id : null, { kind: it.id === 'contents' ? 'contents' : 'page', title: it.title, sub: it.sub, cont: n > 0, html: g.map(b => b.html).join(''), ans });
+        add(n === 0 ? it.id : null, { kind: it.id === 'contents' ? 'contents' : 'page', title: it.title, sub: it.sub, cont: n > 0, cover: it.noTitle && n === 0, html: g.map(b => b.html).join(''), ans });
       });
-      if (!/^(contents|truths)$/.test(it.id) && !/^(lesson|guide)-/.test(it.id)) toc.push([it.id, it.title]);
+      if (!it.noTitle && !/^(contents|truths)$/.test(it.id) && !/^(lesson|guide)-/.test(it.id)) toc.push([it.id, it.title]);
     }));
     pk.done();
     // contents body, then resolve every page token
-    const tocHtml = k => '<ul class="bk-toc big">' + toc.slice(k * TOC_PER, (k + 1) * TOC_PER).map(t => '<li>' + ref(t[0], esc(t[1])) + '<i></i><span>§p:' + t[0] + '§</span></li>').join('') + '</ul>';
+    const lastK = secs[1].items[0].more;
+    const tocHtml = k => '<ul class="bk-toc big">' + toc.slice(k * TOC_PER, k === lastK ? undefined : (k + 1) * TOC_PER).map(t => '<li>' + ref(t[0], esc(t[1])) + '<i></i><span>§p:' + t[0] + '§</span></li>').join('') + '</ul>';
     const num = id => idx[id] == null ? null : idx[id] + 1;
     const fix = h => h.replace(/§contents(\d)§/g, (m, k) => tocHtml(+k))
       .replace(/<a class="bk-ref" data-pg="§p:([^§]+)§" href="[^"]*">(.*?)<\/a>/g, (m, id, t) => num(id) ? m : t)
@@ -155,7 +156,7 @@
       const d = new Date().toLocaleDateString('en-PH', { year: 'numeric', month: 'long', day: 'numeric' });
       return '<section class="bk-sheet bk-cover" ' + id + '><span class="bk-mark">' + SPINE + '</span><h1>TradeHow</h1><p class="bk-sub">The beginner’s trading book</p><p class="bk-date">' + esc(d) + '</p><p class="bk-disc">For learning only, not financial advice. Most people who trade lose money, so never trade with money you can’t afford to lose or have borrowed.</p></section>';
     }
-    const head = p.kind === 'page' ? '<header>' + esc(p.sub ? p.sub + ' · ' + p.title : p.title) + (p.cont ? ' (continued)' : '') + '</header>' : '<header></header>';
+    const head = p.kind === 'page' && !p.cover ? '<header>' + esc(p.sub ? p.sub + ' · ' + p.title : p.title) + (p.cont ? ' (continued)' : '') + '</header>' : '<header></header>';
     const ans = p.ans && p.ans.length ? '<div class="bk-flip">Answers: ' + p.ans.join(', ') + '</div>' : '';
     return '<section class="bk-sheet" ' + id + '>' + head + '<div class="bk-body">' + p.html + '</div>' + ans + '<footer>' + p.n + '</footer></section>';
   }
@@ -199,7 +200,7 @@
       track.addEventListener('transitionend', end, { once: true }); setTimeout(end, 340);
     };
     const jump = dir => { // dir +1 / -1: commit the page change now, then slide the view into place from where it is
-      const tgt = start(cur) + dir * step(); if (tgt < 0 || tgt >= N) { animate(0, () => {}); return; }
+      let tgt = start(cur) + dir * step(); if (tgt < 0 && cur > 0) tgt = 0; if (tgt < 0 || tgt >= N) { animate(0, () => {}); return; }
       const w = sw * dir; cur = tgt; const was = x;
       track.style.transition = ''; place(); setX(was + w); void track.offsetWidth;
       animate(0, () => { setX(0); });
@@ -232,7 +233,7 @@
       if (!dn || e.pointerId !== dn.id) return; const d = dn; dn = null; if (!d.drag) return;
       setTimeout(() => { moved = false; }, 0);
       const go = (x < -sw * 0.2 || d.v < -0.4) ? 1 : (x > sw * 0.2 || d.v > 0.4) ? -1 : 0;
-      if (go && !((go > 0 && cur + step() >= N) || (go < 0 && cur <= 0))) { const was = x; cur = start(cur) + go * step(); const sh = sw * go; track.style.transition = ''; place(); setX(was + sh); void track.offsetWidth; animate(0, () => setX(0)); }
+      if (go && !((go > 0 && cur + step() >= N) || (go < 0 && cur <= 0))) { const was = x; cur = Math.max(0, start(cur) + go * step()); const sh = sw * go; track.style.transition = ''; place(); setX(was + sh); void track.offsetWidth; animate(0, () => setX(0)); }
       else animate(0, () => setX(0));
     };
     stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);
