@@ -1,0 +1,72 @@
+/* Book mode. A sheet is designed at 400x566 px; the flipbook scales it with --s, print.html zooms it to A4. */
+.bk{display:flex;flex-direction:column;gap:10px;height:calc(100dvh - 150px);min-height:420px;max-width:1400px;margin:0 auto}
+.bk-bar{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.bk-bar .btn{padding:0 14px;min-height:44px}.bk-status{flex:1;text-align:center}
+.bk-stage{position:relative;flex:1;overflow:hidden;touch-action:pan-y;border-radius:var(--r);background:var(--card);user-select:none;-webkit-user-select:none;min-height:0}
+.bk-track{position:absolute;inset:0;will-change:transform}
+.bk-view{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:0}
+.bk-view .bk-sheet,.bk-view .bk-blank{flex:none;width:var(--sw);height:var(--sh);zoom:var(--s)}
+.bk-view .bk-blank{background:transparent}
+.bk-nav{display:flex;align-items:center;justify-content:center;gap:16px}
+.bk-nav .btn{min-width:56px;font-size:26px;line-height:1;padding:0 18px}
+.bk-nav .btn:disabled{opacity:.35}
+.bk-num{min-width:92px;text-align:center;color:var(--ink2);font-size:15px}
+/* the sheet */
+.bk-sheet{position:relative;width:400px;height:566px;background:var(--card2);color:var(--ink);font:15px/1.4 var(--font);overflow:hidden;display:flex;flex-direction:column;box-shadow:0 1px 3px rgba(0,0,0,.18),0 0 0 1px var(--line);border-radius:3px;padding:30px 28px 0}
+.bk-sheet header{flex:none;height:14px;font-size:13px;line-height:14px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:10px;padding-right:0}
+.bk-sheet footer{flex:none;height:34px;text-align:center;font-size:13px;line-height:34px;color:var(--ink2);font-variant-numeric:tabular-nums}
+.bk-body{flex:1;display:flex;flex-direction:column;gap:12px;overflow:hidden;min-height:0}
+.bk-sheet.bk-measure{position:absolute;left:-9999px;top:0;visibility:hidden;height:auto;display:block;padding-bottom:0;zoom:1!important}
+.bk-measure .bk-body{display:flex;overflow:visible;flex:none}
+.bk-h1{font-size:24px;line-height:1.15;font-weight:700;letter-spacing:-.02em}
+.bk-h2{font-size:19px;font-weight:700;margin-top:4px}
+.bk-sheet h3{font-size:16px;line-height:1.25;font-weight:600;margin-bottom:2px}
+.bk-sheet p{font-size:15px;line-height:1.4}
+.bk-lead{color:var(--ink2)}
+.bk-b{flex:none}
+.bk-art,.bk-step{display:flex;gap:12px;align-items:flex-start}
+.bk-ic{flex:none;display:inline-flex;width:44px;height:44px;border-radius:12px;background:var(--card);align-items:center;justify-content:center}
+.bk-ic.big{width:72px;height:72px;border-radius:20px}.bk-ic.big svg{width:44px;height:44px}
+.bk-box{flex:none;width:22px;height:22px;border:2px solid var(--ink2);border-radius:6px;margin-top:2px}
+.bk-src{font-size:13px!important;line-height:1.3!important;color:var(--ink2);margin-top:4px}
+.bk-vz>h3{margin-bottom:4px}.bk-vz>p{margin-bottom:8px}
+.bk-vz .viz{margin-top:6px}
+.bk-quiz{background:var(--card);border-radius:16px;padding:14px}
+.bk-quiz .bk-q{font-weight:600;margin:4px 0 8px}
+.bk-quiz ol{margin:0;padding-left:26px;display:flex;flex-direction:column;gap:6px}
+.bk-link p.small,.bk-term p{font-size:14px}
+.bk-url{font-size:13px!important;word-break:break-all;color:var(--accentInk)}
+.bk-url a{color:inherit}
+.bk-ak{display:flex;flex-direction:column;gap:2px}.bk-akh:empty{display:none}.bk-akh{font-size:14px;margin-top:4px}
+.bk-ak p{font-size:14px}
+.bk-flip{position:absolute;left:28px;right:28px;bottom:34px;text-align:right;transform:rotate(180deg);font-size:13px;color:var(--ink2);line-height:1.2}
+/* section title pages and contents */
+.bk-ctitle{display:flex;flex-direction:column;gap:12px;padding-top:12px}
+.bk-ctitle h1{font-size:30px}
+.bk-toc{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px;font-size:15px}
+.bk-toc li{display:flex;align-items:baseline;gap:6px;min-height:26px}
+.bk-toc i{flex:1;border-bottom:1px dotted var(--ink2);transform:translateY(-3px)}
+.bk-toc span{font-variant-numeric:tabular-nums;color:var(--ink2)}
+.bk-toc.big{gap:0}.bk-toc.big li{min-height:27px}
+.bk-ref{color:var(--ink);text-decoration:none}
+.bk-body p .bk-ref,.bk-lead .bk-ref{color:var(--accentInk);text-decoration:underline}
+/* cover */
+.bk-cover{align-items:center;justify-content:center;text-align:center;gap:14px;padding:40px 36px;background:var(--accentSoft)}
+.bk-cover h1{font-size:46px}
+.bk-mark{display:inline-flex;width:96px;height:96px;border-radius:26px;background:var(--accent);color:#fff;align-items:center;justify-content:center}
+.bk-mark svg{width:56px;height:56px}
+.bk-cover .bk-sub{font-size:20px;font-weight:600}
+.bk-cover .bk-date{color:var(--ink2)}
+.bk-cover .bk-disc{font-size:14px;color:var(--ink);margin-top:36px;max-width:300px}
+/* static visuals: no motion, no interaction */
+.bk .viz,.bk .viz *,.bk-measure .viz *{animation:none!important;transition:none!important}
+.bk-sheet .viz button,.bk-sheet .viz input,.bk-sheet .viz select{pointer-events:none}
+@media (prefers-reduced-motion:reduce){.bk-track{transition:none!important}}
+/* print */
+.bk-print{background:#fff}
+@media print{
+  @page{size:A4;margin:12mm}
+  html,body{background:#fff!important}
+  .bk-print .bk-sheet{zoom:1.75;break-after:page;break-inside:avoid;box-shadow:none;border-radius:0;margin:0}
+  .bk-print .bk-sheet:last-child{break-after:auto}
+}

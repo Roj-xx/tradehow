@@ -2,6 +2,7 @@
   const art = (icon, tone, t, b, src) => ({ t, b, v: 'art', icon, tone, ...(src && { src }) });
   const stat = (n, t, b, src) => ({ t, b, v: 'stat', n, ...(src && { src }) });
   const quiz = (q, o, a, why) => ({ t: q, b: why, v: 'quiz', q, o, a, why });
+  const go = (card, href, label) => ({ ...card, go: { href, label } });
   const c = (v, t, b, src) => ({ t, b, v, ...(src && { src }) });
   const L = (id, title, mins, cards) => ({ id, title, mins, cards });
   const S = (t, b, src) => ({ t, b, ...(src && { src }) });
@@ -433,6 +434,51 @@
         art('shield', 'blue', 'Why it comes first', 'Without one, a bad week forces you to sell at a loss or borrow. With no income, start tiny: a small amount saved regularly is real progress. Trading money comes after, never before.'),
         art('check', 'green', 'Our verdict: save, learn, then trade', 'Keep learning and practicing for free now. Add real money only once an emergency fund exists and your practice results hold up.'),
         quiz('Where should your first spare pesos go?', ['An emergency fund', 'A leveraged trade', 'A signal group'], 0, 'Safety first. Trading money should never be money you might need.')
+      ])
+    ] },
+    { id: 'ai', title: 'AI in your trading', icon: 'brain', blurb: 'Use AI as a tutor and checker, never as a crystal ball. Know what it can and cannot do.', lessons: [
+      L('ai-good', 'What AI is good at for a beginner', 3, [
+        go(art('brain', 'blue', 'A patient tutor', 'AI can explain a word, a candle or a chart in plain language, as many times as you need. It can also quiz you and draft a plan for you to edit.'), '#ask', 'Ask a question'),
+        go(art('check', 'green', 'A checker, not a boss', 'Give it your own rules and it can check a trade idea against them. Give it your journal and it can point out patterns you missed. You still decide.'), '#tool-quiz', 'Quiz me'),
+        quiz('Which job fits AI best for a beginner?', ['Telling you what will go up', 'Quizzing you on what you learned', 'Picking your next trade'], 1, 'AI teaches and checks. Nobody, including AI, knows what price does next.')
+      ]),
+      L('ai-limits', 'What AI cannot do', 3, [
+        art('alert', 'red', 'It cannot predict prices', 'No AI knows tomorrow\'s price. If it sounds sure about the future, it is guessing. Treat any forecast as a story, not a signal.'),
+        art('alert', 'orange', 'It makes things up', 'AI can state wrong facts in a confident voice. This is called a "hallucination". It also may not know today\'s news unless you paste it in, and it can agree with you too easily.'),
+        art('shield', 'green', 'Your rule: AI teaches, you decide', 'Use AI to learn and to check. Then verify any rule or license yourself on the official BSP and SEC sites before you act.', ['bsp', 'sec-ph']),
+        quiz('AI gives a very confident answer about a BSP rule. What do you do?', ['Trust it, it sounds sure', 'Check the BSP site yourself', 'Ask the AI again until it agrees'], 1, 'Confidence is not proof. Verify rules at the official source.')
+      ]),
+      L('ai-coach', 'Your journal coach', 3, [
+        art('book', 'blue', 'Log the why and the feeling', 'After every trade, write the reason you took it and how you felt: calm, scared, bored, angry. Notes are what the AI reads best.'),
+        go(art('brain', 'orange', 'Patterns you cannot see', 'It can spot revenge trading (a quick trade right after a loss) or risk creeping up from ₱100 to ₱500 per trade. Seeing the pattern is the first fix.'), '#tool-coach', 'Open Journal coach'),
+        quiz('You lose ₱200, then immediately take a bigger trade to win it back. A coach would call this…', ['Revenge trading', 'Smart averaging', 'Diversifying'], 0, 'Trading to get even is emotional. A pattern in your journal makes it visible.')
+      ]),
+      L('ai-plan-check', 'Plan and pre-trade check', 3, [
+        go(art('flag', 'blue', 'Write your rules once', 'Decide when calm: what you trade, how much you risk (1% or less), where your stop-loss goes. AI can help you draft this. Then you edit it.'), '#tool-plan', 'Build my plan'),
+        go(art('check', 'green', 'Check before you click buy', 'Before every trade, run it against your rules. A checklist beats a feeling, especially when you are excited or scared.'), '#tool-check', 'Pre-trade check'),
+        quiz('When should you check a trade against your plan?', ['After it loses', 'Before you click buy', 'Only on big trades'], 1, 'The check is only useful before the money is at risk.')
+      ]),
+      L('ai-chart', 'Explaining a chart screenshot', 3, [
+        go(art('image', 'blue', 'Good for learning', 'Upload a screenshot and ask what you are looking at: candles, trend, support and resistance. This is a fast way to practice reading charts.'), '#tool-chart', 'Explain a chart'),
+        art('alert', 'red', 'Bad as a signal', 'A pattern spotted by AI is still just a pattern, and patterns fail often. Never trade because an AI "saw" something. Your plan and your stop-loss decide.'),
+        quiz('An AI says it "sees a breakout" on your chart. What does that mean for your trade?', ['Buy now', 'Nothing by itself; follow your plan', 'It is guaranteed'], 1, 'It is a description, not a promise. Only your rules justify a trade.')
+      ]),
+      L('ai-scams', 'AI bots and AI signals are scam bait', 3, [
+        art('alert', 'red', 'The usual pitch', '"Our AI wins 90%." "Guaranteed daily profit." "Deposit into our platform." "Pay to join the signal group." Real funds never promise returns.', ['sec-ph', 'bsp-warning']),
+        go(art('shield', 'orange', '"AI" is just a new label', 'The scam is old: guaranteed returns, pressure to hurry, and your deposit goes to them. Check who is licensed on the SEC site first. Learn the scam signs here.', ['sec-ph']), '#lesson-styles-bots', 'Read: AI trading bots'),
+        quiz('A group says its AI bot wins 90% of trades if you deposit ₱10,000 with them. You…', ['Deposit a small test', 'Walk away: it is a scam sign', 'Ask a friend to join'], 1, 'Promised wins plus a deposit to their platform is a classic scam pattern.')
+      ]),
+      L('ai-privacy', 'Safety and privacy with AI', 3, [
+        art('lock', 'red', 'Never share these', 'No AI, bot or "assistant" should ever get your passwords, recovery phrase, 2FA codes, or API keys that can trade or withdraw. Nobody honest asks for them.'),
+        art('key', 'orange', 'Keep personal papers out', 'Do not paste photos of your ID, card numbers or bank details into a chatbot. Describe the problem without private details instead.'),
+        go(art('shield', 'green', 'Learn the wallet basics', 'A recovery phrase is the key to your coins. Anyone who has it can empty your wallet, whatever they call themselves.'), '#lesson-mind-scams', 'Read: stolen codes'),
+        quiz('A trading "AI assistant" asks for your exchange API key with withdraw rights. You…', ['Send it', 'Refuse: never give that access', 'Send it but change it later'], 1, 'Withdraw access lets them take your money. Say no.')
+      ]),
+      L('ai-routine', 'A daily routine with AI', 3, [
+        art('clock', 'blue', 'Before and after (5 to 10 minutes)', 'Before a trade, run the pre-trade check. After, log it with your reason and feeling. Once a week, ask the journal coach for patterns.'),
+        art('book', 'green', 'Learning on the side', 'Spend a few minutes quizzing yourself on what you learned. Ask AI to explain anything confusing, then try to say it back in your own words.'),
+        art('flag', 'orange', 'Always: you decide', 'AI is a helper. The decision, the risk and the money are yours. On bad days, close the app. No trade is also a result.'),
+        quiz('Which is the best order for a trade day?', ['Check the plan, trade, then log it', 'Trade, then skip the log', 'Ask AI to decide'], 0, 'Check first, trade only by rules, log afterwards. You stay in charge.')
       ])
     ] },
     { id: 'mind', title: 'Mind and scams', icon: 'brain', blurb: 'Beat your own brain and the people trying to rob you.', lessons: [

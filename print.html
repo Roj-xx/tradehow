@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TradeHow — the beginner's trading book</title>
+<link rel="stylesheet" href="base.css"><link rel="stylesheet" href="visuals.css"><link rel="stylesheet" href="book.css">
+<style>body{margin:0;background:#fff}#out{width:700px;margin:0 auto}.bk-print .bk-sheet{zoom:1.75;margin:0 0 10px}</style></head>
+<body class="bk-print"><div id="out"></div>
+<script src="content.js"></script><script src="visuals.js"></script><script src="book.js"></script>
+<script>
+(document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
+  const n = KitaBook.pages().length;
+  document.getElementById('out').innerHTML = Array.from({ length: n }, (_, i) => KitaBook.sheet(i)).join('');
+  document.documentElement.dataset.ready = n;
+});
+</script></body></html>

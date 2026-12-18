@@ -1,0 +1,257 @@
+// TradeHow book mode: a flipbook (render) and a fixed list of A-sheet pages (pages), built only from KITA + KitaVisuals.
+(function () {
+  const W = 400, H = 566, BODY_H = 462, GAP = 12; // design size of one sheet in px; BODY_H = room for blocks
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const https = u => /^https:\/\//.test(u || '') ? u : '';
+  const ref = (id, label) => '<a class="bk-ref" data-pg="§p:' + id + '§" href="#pg-§p:' + id + '§">' + label + '</a>';
+  // authored text: escape everything, then re-create the only markup content.js uses, in-app lesson/guide links, as page references
+  const txt = s => esc(s).replace(/&lt;a href=&quot;#(lesson|guide)-([a-z0-9-]+)&quot;&gt;(.*?)&lt;\/a&gt;/g, (_, k, id, t) => ref(k + '-' + id, t)).replace(/&lt;a href=&quot;[^&]*&quot;&gt;(.*?)&lt;\/a&gt;/g, '$1');
+  const TONE = { blue: 'var(--accent)', green: 'var(--up)', red: 'var(--down)', orange: 'var(--warn)', gray: 'var(--ink2)' };
+  let cache = null;
+
+  function build() {
+    const K = window.KITA, V = window.KitaVisuals, icon = (n, s) => V.icon(n, s);
+    const secs = []; // {id, title, items:[{id?, title?, blocks:[{html, ans?}], kind?}]}; every item starts a new sheet
+    const srcLine = ids => ids && ids.length ? '<p class="bk-src">Sources: ' + ids.map(i => esc(K.sources[i] ? K.sources[i].name : i)).join('; ') + '</p>' : '';
+    const letter = i => String.fromCharCode(65 + i);
+    const quizBlock = c => ({ html: '<div class="bk-b bk-quiz"><h3>Quick check</h3><p class="bk-q">' + txt(c.q) + '</p><ol type="A">' + c.o.map(o => '<li>' + txt(o) + '</li>').join('') + '</ol></div>', ans: letter(c.a), quiz: c });
+    const cardBlock = c => {
+      if (c.v === 'quiz') return quizBlock(c);
+      const head = '<h3>' + txt(c.t) + '</h3><p>' + txt(c.b) + '</p>' + srcLine(c.src);
+      if (c.v === 'art') return { html: '<div class="bk-b bk-art"><span class="bk-ic" style="color:' + (TONE[c.tone] || TONE.gray) + '">' + icon(c.icon, 30) + '</span><div>' + head + '</div></div>' };
+      return { html: '<div class="bk-b bk-vz">' + head + V.render(c) + '</div>' };
+    };
+
+    // pane-wise static copies of a visual (one per segmented option); [] if it has no panes
+    const panes = html => {
+      const d = document.createElement('div'); d.innerHTML = html;
+      const ps = [...d.querySelectorAll('[data-pane]')]; if (ps.length < 2) return [];
+      return ps.map(p => {
+        const e = document.createElement('div'); e.innerHTML = html;
+        e.querySelectorAll('[data-pane]').forEach(x => { if (x.dataset.pane === p.dataset.pane) x.hidden = false; else x.remove(); });
+        const b = e.querySelector('[data-seg="' + p.dataset.pane + '"]');
+        e.querySelectorAll('[data-seg]').forEach(x => x.setAttribute('aria-pressed', x === b));
+        return { label: b ? b.textContent : p.dataset.pane, html: e.innerHTML };
+      });
+    };
+
+    // cover, contents, truths
+    secs.push({ id: 'cover', items: [{ id: 'cover', kind: 'cover', blocks: [] }] });
+    secs.push({ id: 'contents', items: [{ id: 'contents', title: 'Contents', blocks: [{ html: '§contents§' }] }] });
+    const pathB = K.path.map(p => '<div class="bk-b bk-step"><span class="bk-box"></span><div><h3>' + txt(p.title) + (p.free ? ' (free)' : '') + '</h3><p>' + txt(p.b) + '</p></div></div>').join('');
+    secs.push({ id: 'truths', items: [{ id: 'truths', title: 'Before you start', blocks: [{ html: '<h2 class="bk-h2">Three honest truths</h2>' }].concat(K.home.truths.map(cardBlock), [{ html: '<h2 class="bk-h2">Your path</h2>' }, { html: pathB }]) }] });
+
+    // courses
+    const answers = [];
+    K.courses.forEach(c => {
+      const items = [{ id: 'course-' + c.id, kind: 'course', title: c.title, course: c, blocks: [] }];
+      c.lessons.forEach(l => {
+        const blocks = l.cards.map(cardBlock);
+        blocks[0].html = blocks[0].html.replace('<div class="bk-b', '<div class="bk-b bk-first');
+        items.push({ id: 'lesson-' + l.id, title: l.title, blocks, sub: c.title, lesson: l });
+        const qs = blocks.filter(b => b.quiz); if (qs.length) answers.push({ c, l, qs });
+      });
+      secs.push({ id: c.id, title: c.title, items });
+    });
+
+    // setup guides
+    const gitems = [{ id: 'sec-guides', kind: 'index', title: 'Setup guides', blurb: 'Step by step, with a box to tick.', list: K.guides.map(g => ['guide-' + g.id, g.title, g.blurb]), blocks: [] }];
+    K.guides.forEach(g => gitems.push({ id: 'guide-' + g.id, title: g.title, sub: 'Setup guides', blocks: [{ html: '<p class="bk-lead">' + txt(g.blurb) + '</p>' }].concat(g.steps.map(s => ({ html: '<div class="bk-b bk-step"><span class="bk-box"></span><div><h3>' + txt(s.t) + '</h3><p>' + txt(s.b) + '</p>' + srcLine(s.src) + '</div></div>' }))) }));
+    secs.push({ id: 'guides', items: gitems });
+
+    // chart gallery: every non-art visual of the charts and trend courses; segmented visuals once per option
+    const gb = [], seen = {};
+    K.courses.filter(c => c.id === 'charts' || c.id === 'trend').forEach(c => c.lessons.forEach(l => l.cards.forEach(k => {
+      if (['art', 'quiz', 'stat'].includes(k.v) || seen[k.v]) return; seen[k.v] = 1;
+      const html = V.render(k), ps = panes(html);
+      if (!ps.length) gb.push({ html: '<div class="bk-b bk-vz"><h3>' + txt(k.t) + '</h3>' + html + '</div>' });
+      else ps.forEach(p => gb.push({ html: '<div class="bk-b bk-vz"><h3>' + txt(k.t) + ': ' + esc(p.label) + '</h3>' + p.html + '</div>' }));
+    })));
+    secs.push({ id: 'gallery', items: [{ id: 'sec-gallery', title: 'Chart gallery', blocks: [{ html: '<p class="bk-lead">Every chart in the course in one place, one picture for each option.</p>' }].concat(gb) }] });
+
+    // glossary: the words course already defines terms (heading = word, body = meaning)
+    const wc = K.courses.find(c => c.id === 'words'), terms = [];
+    if (wc) wc.lessons.forEach(l => l.cards.forEach(k => { if (k.v !== 'quiz' && k.t && k.b) terms.push(k); }));
+    terms.sort((a, b) => a.t.localeCompare(b.t));
+    if (terms.length) secs.push({ id: 'glossary', items: [{ id: 'sec-glossary', title: 'Glossary', blocks: terms.map(k => ({ html: '<div class="bk-b bk-term"><h3>' + txt(k.t) + '</h3><p>' + txt(k.b) + '</p></div>' })) }] });
+
+    // videos, sources
+    if (K.videos && K.videos.length) secs.push({ id: 'videos', items: [{ id: 'sec-videos', title: 'Videos', blocks: K.videos.map(v => ({ html: '<div class="bk-b bk-link"><h3>' + txt(v.title) + '</h3><p class="small">' + esc(v.channel || '') + (v.note ? (v.channel ? ' · ' : '') + txt(v.note) : '') + '</p>' + (https(v.url) ? '<p class="bk-url"><a href="' + esc(v.url) + '" target="_blank" rel="noopener">' + esc(v.url) + '</a></p>' : '') + '</div>' })) }] });
+    secs.push({ id: 'sources', items: [{ id: 'sec-sources', title: 'Sources', blocks: Object.keys(K.sources).map(i => { const s = K.sources[i]; return { html: '<div class="bk-b bk-link"><h3>' + txt(s.name) + '</h3>' + (s.note ? '<p class="small">' + txt(s.note) + '</p>' : '') + (https(s.url) ? '<p class="bk-url"><a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.url) + '</a></p>' : '') + '</div>' }; }) }] });
+
+    // answer key
+    const ak = [];
+    answers.forEach(a => { a.qs.forEach((b, i) => { ak.push({ html: '<div class="bk-b bk-ak"><span class="bk-akh">' + (i === 0 ? '<b>' + txt(a.c.title) + ': ' + txt(a.l.title) + '</b>' : '') + '</span><p><b>' + (i + 1) + '. ' + b.ans + '</b> ' + txt(b.quiz.o[b.quiz.a]) + '</p></div>' }); }); });
+    secs.push({ id: 'answers', items: [{ id: 'sec-answers', title: 'Answer key', blocks: [{ html: '<p class="bk-lead">Quick-check answers, in lesson order.</p>' }].concat(ak) }] });
+    return secs;
+  }
+
+  // measure blocks in a hidden sheet at the real width so packing matches what is drawn
+  function packer() {
+    const host = document.createElement('div'); host.className = 'bk-sheet bk-measure'; host.innerHTML = '<div class="bk-body"></div>'; document.body.appendChild(host);
+    const body = host.firstChild;
+    const height = html => { body.innerHTML = html.replace(/§p:[^§]+§/g, '000'); return body.getBoundingClientRect().height; };
+    return {
+      height, done: () => host.remove(),
+      pack(blocks) {
+        const out = []; let cur = [], used = 0;
+        blocks.forEach(b => {
+          const h = height(b.html) + GAP;
+          if (cur.length && used + h > BODY_H + GAP) { out.push(cur); cur = []; used = 0; }
+          cur.push(b); used += h;
+        });
+        if (cur.length) out.push(cur);
+        return out;
+      }
+    };
+  }
+
+  function pages() {
+    if (cache) return cache;
+    const K = window.KITA, secs = build(), pk = packer(), pgs = [], idx = {};
+    const add = (id, p) => { if (id && idx[id] == null) idx[id] = pgs.length; pgs.push(p); };
+    const toc = [];
+    secs.forEach(s => s.items.forEach(it => {
+      const first = pgs.length;
+      if (it.kind === 'cover') { add(it.id, { kind: 'cover', title: '', html: '' }); return; }
+      if (it.kind === 'course') {
+        const c = it.course;
+        add(it.id, { kind: 'course', title: c.title, html: '<div class="bk-ctitle"><span class="bk-ic big">' + window.KitaVisuals.icon(c.icon || 'book', 44) + '</span><h1>' + esc(c.title) + '</h1><p class="bk-lead">' + txt(c.blurb) + '</p></div><ul class="bk-toc">' + c.lessons.map(l => '<li>' + ref('lesson-' + l.id, esc(l.title)) + '<i></i><span>§p:lesson-' + l.id + '§</span></li>').join('') + '</ul>' });
+        toc.push([it.id, it.title]); return;
+      }
+      if (it.kind === 'index') {
+        add(it.id, { kind: 'course', title: it.title, html: '<div class="bk-ctitle"><span class="bk-ic big">' + window.KitaVisuals.icon('check', 44) + '</span><h1>' + esc(it.title) + '</h1><p class="bk-lead">' + esc(it.blurb) + '</p></div><ul class="bk-toc">' + it.list.map(l => '<li>' + ref(l[0], esc(l[1])) + '<i></i><span>§p:' + l[0] + '§</span></li>').join('') + '</ul>' });
+        toc.push([it.id, it.title]); return;
+      }
+      const h1 = '<h2 class="bk-h1">' + esc(it.title) + '</h2>';
+      if (it.id === 'contents') it.blocks[0].html = h1 + it.blocks[0].html;
+      else it.blocks[0] = { ...it.blocks[0], html: h1 + it.blocks[0].html };
+      const groups = it.id === 'contents' ? [it.blocks] : pk.pack(it.blocks);
+      groups.forEach((g, n) => {
+        const ans = g.filter(b => b.ans).map(b => b.ans);
+        add(n === 0 ? it.id : null, { kind: it.id === 'contents' ? 'contents' : 'page', title: it.title, sub: it.sub, cont: n > 0, html: g.map(b => b.html).join(''), ans });
+      });
+      if (!/^(contents|truths)$/.test(it.id) && !/^(lesson|guide)-/.test(it.id)) toc.push([it.id, it.title]);
+    }));
+    pk.done();
+    // contents body, then resolve every page token
+    const tocHtml = '<ul class="bk-toc big">' + toc.map(t => '<li>' + ref(t[0], esc(t[1])) + '<i></i><span>§p:' + t[0] + '§</span></li>').join('') + '</ul>';
+    const num = id => idx[id] == null ? null : idx[id] + 1;
+    const fix = h => h.replace(/§contents§/g, tocHtml)
+      .replace(/<a class="bk-ref" data-pg="§p:([^§]+)§" href="[^"]*">(.*?)<\/a>/g, (m, id, t) => num(id) ? m : t)
+      .replace(/§p:([^§]+)§/g, (m, id) => num(id) || '');
+    pgs.forEach((p, i) => { p.n = i + 1; p.html = fix(p.html); });
+    cache = pgs; pgs.index = idx;
+    return pgs;
+  }
+
+  const SPINE = '<svg viewBox="0 0 24 24" width="56" height="56" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4v3M8 17v3M16 8v3M16 15v3"/><rect x="6" y="7" width="4" height="10" rx="1"/><rect x="14" y="11" width="4" height="4" rx="1"/></svg>';
+  function sheet(i) {
+    const p = pages()[i]; if (!p) return '<div class="bk-sheet bk-blank"></div>';
+    const id = 'id="pg-' + p.n + '"';
+    if (p.kind === 'cover') {
+      const d = new Date().toLocaleDateString('en-PH', { year: 'numeric', month: 'long', day: 'numeric' });
+      return '<section class="bk-sheet bk-cover" ' + id + '><span class="bk-mark">' + SPINE + '</span><h1>TradeHow</h1><p class="bk-sub">The beginner’s trading book</p><p class="bk-date">' + esc(d) + '</p><p class="bk-disc">For learning only, not financial advice. Most people who trade lose money, so never trade with money you can’t afford to lose or have borrowed.</p></section>';
+    }
+    const head = p.kind === 'page' ? '<header>' + esc(p.sub ? p.sub + ' · ' + p.title : p.title) + (p.cont ? ' (continued)' : '') + '</header>' : '<header></header>';
+    const ans = p.ans && p.ans.length ? '<div class="bk-flip">Answers: ' + p.ans.join(', ') + '</div>' : '';
+    return '<section class="bk-sheet" ' + id + '>' + head + '<div class="bk-body">' + p.html + '</div>' + ans + '<footer>' + p.n + '</footer></section>';
+  }
+
+  // ---------------- flipbook UI ----------------
+  function render(el) {
+    const pgs = pages(), N = pgs.length, V = window.KitaVisuals;
+    const I = n => V.icon(n, 20);
+    el.innerHTML = '<div class="bk"><div class="bk-bar"><button type="button" class="btn bk-toc-btn">' + I('book') + 'Contents</button><span class="bk-status tiny muted" role="status" aria-live="polite"></span><button type="button" class="btn btn-primary bk-dl" hidden>Download PDF</button></div>' +
+      '<div class="bk-stage" tabindex="0" aria-label="Book pages. Swipe or use the arrow keys."><div class="bk-track"></div></div>' +
+      '<div class="bk-nav"><button type="button" class="btn bk-prev" aria-label="Previous page">&#8249;</button><span class="bk-num num" aria-live="polite"></span><button type="button" class="btn bk-next" aria-label="Next page">&#8250;</button></div></div>';
+    const $ = s => el.querySelector(s), stage = $('.bk-stage'), track = $('.bk-track'), num = $('.bk-num'), status = $('.bk-status');
+    let cur = 0, x = 0, wide = false, s = 1, sw = 0, busy = false;
+    const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const step = () => wide ? 2 : 1;
+    const start = i => wide ? (i === 0 ? 0 : (i % 2 ? i : i - 1)) : i; // wide: cover alone on the right, then pairs (1,2) (3,4)
+    const view = i => { // one view = one page (narrow) or one two-page spread (wide)
+      if (i < 0 || i >= N) return '<div class="bk-view"></div>';
+      return '<div class="bk-view">' + (wide ? (i === 0 ? '<div class="bk-blank"></div>' : sheet(i)) + (i === 0 ? sheet(0) : sheet(i + 1)) : sheet(i)) + '</div>';
+    };
+    const place = () => { // three lazily drawn views: previous, current, next
+      const c = start(cur); cur = c;
+      track.innerHTML = view(c - step()).replace('bk-view', 'bk-view p') + view(c).replace('bk-view', 'bk-view c') + view(c + step()).replace('bk-view', 'bk-view n');
+      [...track.children].forEach((v, k) => { v.style.transform = 'translateX(' + (k - 1) * sw + 'px)'; });
+      num.textContent = wide && cur > 0 ? (cur + 1) + '–' + Math.min(N, cur + 2) + ' / ' + N : (cur + 1) + ' / ' + N;
+      $('.bk-prev').disabled = cur <= 0; $('.bk-next').disabled = cur + step() >= N;
+      track.querySelectorAll('.bk-sheet').forEach(e => { e.style.setProperty('--s', s); });
+      track.querySelectorAll('a[href^="http"]').forEach(a => { a.tabIndex = -1; });
+    };
+    const setX = v => { x = v; track.style.transform = 'translateX(' + v + 'px)'; };
+    const size = () => {
+      const w = stage.clientWidth, h = stage.clientHeight; wide = w >= 1000;
+      const per = wide ? 2 : 1; s = Math.max(0.3, Math.min((w - 24) / (W * per), (h - 8) / H, 1.6)); sw = w;
+      stage.style.setProperty('--s', s); stage.style.setProperty('--sh', Math.round(H * s) + 'px'); stage.style.setProperty('--sw', Math.round(W * s) + 'px');
+      setX(0); place();
+    };
+    const animate = (to, done) => {
+      if (reduce()) { setX(to); done(); return; }
+      busy = true; track.style.transition = 'transform .3s cubic-bezier(.2,.8,.2,1)'; track.style.transform = 'translateX(' + to + 'px)'; x = to;
+      let fin = false; const end = () => { if (fin) return; fin = true; track.style.transition = ''; busy = false; done(); };
+      track.addEventListener('transitionend', end, { once: true }); setTimeout(end, 340);
+    };
+    const jump = dir => { // dir +1 / -1: commit the page change now, then slide the view into place from where it is
+      const tgt = start(cur) + dir * step(); if (tgt < 0 || tgt >= N) { animate(0, () => {}); return; }
+      const w = sw * dir; cur = tgt; const was = x;
+      track.style.transition = ''; place(); setX(was + w); void track.offsetWidth;
+      animate(0, () => { setX(0); });
+    };
+    const goTo = i => { cur = Math.max(0, Math.min(N - 1, i)); track.style.transition = ''; setX(0); place(); busy = false; };
+    $('.bk-prev').onclick = () => jump(-1); $('.bk-next').onclick = () => jump(1);
+    $('.bk-toc-btn').onclick = () => goTo(pgs.index.contents);
+    const keys = e => {
+      if (!el.isConnected) { document.removeEventListener('keydown', keys); return; }
+      if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+      if (e.key === 'ArrowRight') jump(1); else if (e.key === 'ArrowLeft') jump(-1);
+    };
+    document.addEventListener('keydown', keys);
+    el.addEventListener('click', e => { const a = e.target.closest('[data-pg]'); if (a && !moved) { e.preventDefault(); goTo(+a.dataset.pg - 1); } });
+    // swipe: the view follows the finger 1:1; grabbing it mid-slide takes over from the current position
+    let dn = null, moved = false;
+    const curX = () => new DOMMatrix(getComputedStyle(track).transform).m41;
+    stage.addEventListener('pointerdown', e => {
+      if (e.button) return; if (busy) { const v = curX(); track.style.transition = ''; setX(v); busy = false; }
+      dn = { id: e.pointerId, x0: e.clientX, y0: e.clientY, base: x, t: performance.now(), lx: e.clientX, lt: performance.now(), v: 0, drag: false }; moved = false;
+    });
+    stage.addEventListener('pointermove', e => {
+      if (!dn || e.pointerId !== dn.id) return; const dx = e.clientX - dn.x0, dy = e.clientY - dn.y0;
+      if (!dn.drag) { if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(dy)) return; dn.drag = true; moved = true; try { stage.setPointerCapture(e.pointerId); } catch (_) {} }
+      const t = performance.now(); dn.v = (e.clientX - dn.lx) / Math.max(1, t - dn.lt); dn.lx = e.clientX; dn.lt = t;
+      let v = dn.base + dx; if ((v > 0 && cur <= 0) || (v < 0 && cur + step() >= N)) v *= 0.3; // rubber band at the ends
+      setX(v);
+    });
+    const up = e => {
+      if (!dn || e.pointerId !== dn.id) return; const d = dn; dn = null; if (!d.drag) return;
+      setTimeout(() => { moved = false; }, 0);
+      const go = (x < -sw * 0.2 || d.v < -0.4) ? 1 : (x > sw * 0.2 || d.v > 0.4) ? -1 : 0;
+      if (go && !((go > 0 && cur + step() >= N) || (go < 0 && cur <= 0))) { const was = x; cur = start(cur) + go * step(); const sh = sw * go; track.style.transition = ''; place(); setX(was + sh); void track.offsetWidth; animate(0, () => setX(0)); }
+      else animate(0, () => setX(0));
+    };
+    stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);
+    new ResizeObserver(() => { if (stage.clientWidth) size(); }).observe(stage);
+    size();
+    // download
+    (async () => {
+      let d = null; try { d = await window.claude?.use?.('downloads'); } catch (_) {}
+      if (!d) return; const b = $('.bk-dl'); b.hidden = false;
+      b.onclick = async () => {
+        b.disabled = true; status.textContent = 'Preparing…';
+        try {
+          const r = await fetch('TradeHow-guide.pdf'); if (!r.ok) throw new Error('fetch');
+          const buf = await r.arrayBuffer();
+          await d.save({ filename: 'TradeHow-guide.pdf', data: new Uint8Array(buf) });
+          status.textContent = 'Saved';
+        } catch (err) { status.textContent = /cancel|abort|dismiss/i.test((err && (err.name + ' ' + err.message)) || '') ? 'Download cancelled' : 'Couldn’t download — try again'; }
+        b.disabled = false;
+      };
+    })();
+  }
+
+  window.KitaBook = { render, pages, sheet };
+})();

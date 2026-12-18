@@ -155,3 +155,6 @@ a,button,input,select,textarea,summary,[role=checkbox]{touch-action:manipulation
 .vt::view-transition-new(main){animation:vtin .2s cubic-bezier(.2,.8,.2,1) both}
 @keyframes vtout{to{opacity:0}}
 @keyframes vtin{from{opacity:0;transform:translateY(10px)}}
+
+.lc .golink{align-self:flex-start;background:var(--accentSoft);color:var(--accentInk)}
+.lc .askcard{align-self:flex-start;background:none;color:var(--ink2);font-size:15px;font-weight:500;padding:0 4px;min-height:44px}

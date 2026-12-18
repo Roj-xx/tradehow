@@ -142,7 +142,7 @@
   function lessonV(c, i) {
     const l = c.lessons[i];
     let j0 = 0;
-    const cards = l.cards.map(k => '<article class="lc' + (j0++ ? '' : ' act') + (k.v === 'quiz' ? ' solo' : '') + '">' + V.render(k) + (k.v === 'quiz' ? '' : '<div class="txt"><h2>' + k.t + '</h2><p>' + k.b + '</p>' + srcLinks(k.src) + '</div>') + '</article>').join('');
+    const cards = l.cards.map(k => '<article class="lc' + (j0++ ? '' : ' act') + (k.v === 'quiz' ? ' solo' : '') + '">' + V.render(k) + (k.v === 'quiz' ? '' : '<div class="txt"><h2>' + k.t + '</h2><p>' + k.b + '</p>' + srcLinks(k.src) + (k.go ? '<a class="btn golink" href="' + k.go.href + '">' + k.go.label + '</a>' : '') + (window.claude ? '<button type="button" class="btn askcard" data-ask="' + esc(l.title + ' — ' + k.t) + '">Ask about this card</button>' : '') + '</div>') + '</article>').join('');
     return '<div class="topbar">' + back('#course-' + c.id, c.title) + '<span class="small muted">Lesson ' + (i + 1) + ' of ' + c.lessons.length + '</span></div><div class="caps" aria-hidden="true">' +
       c.lessons.map((x, j) => '<i class="' + capCls(c, i, j) + '"></i>').join('') + '</div><h1>' + l.title + '</h1>' +
       '<div class="scroller" tabindex="0" role="region" aria-label="Lesson cards">' + cards + '</div><div class="pager" aria-hidden="true">' + l.cards.map(() => '<i></i>').join('') + '</div>' +
@@ -160,6 +160,7 @@
     };
     sc.addEventListener('scroll', () => { if (Date.now() < S.lock) return; const j = Math.round(sc.scrollLeft / (cards[0].offsetWidth + 16)); if (j !== cur) { cur = Math.min(last, j); paint(); } });
     sc.addEventListener('keydown', e => { if (e.key === 'ArrowRight') { e.preventDefault(); go(cur + 1); } else if (e.key === 'ArrowLeft') { e.preventDefault(); go(cur - 1); } });
+    main.querySelectorAll('.askcard').forEach(b => b.addEventListener('click', () => { window.__kitaAskContext = b.dataset.ask; location.hash = '#ask'; }));
     prev.addEventListener('click', () => go(cur - 1));
     nextB.addEventListener('click', () => {
       if (cur < last) return go(cur + 1);

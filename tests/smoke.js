@@ -56,6 +56,9 @@ const shot = ['lesson-' + K.courses.find(c => c.id === 'risk').lessons.find(l =>
     await p.click('#next'); await p.waitForFunction(() => document.querySelector('.scroller').scrollLeft > 50);
     await p.evaluate(() => KitaStore.toggleStep('x:0')); await p.waitForTimeout(200);
     if (await p.evaluate(() => document.querySelector('.scroller').scrollLeft) < 50) errs.push(tag + ' lesson scroller reset by store change');
+    // Ask about this card: hidden without window.claude
+    await p.goto(base + '#lesson-ai-good'); await p.reload();
+    if (await p.locator('.askcard').count()) errs.push(tag + ' ask button shown without claude');
     // in-page hash navigation: a tool's handlers must not survive into Ask
     await p.goto(base + '#tool-risk'); await p.reload();
     await p.evaluate(() => { location.hash = '#ask'; }); await p.waitForSelector('#ask-q');
@@ -71,6 +74,18 @@ const shot = ['lesson-' + K.courses.find(c => c.id === 'risk').lessons.find(l =>
     if ((rm === 'reduce') !== (n === 0)) errs.push('motion ' + rm + ': ' + n + ' animations running');
     await p.goto(base + '#tool-loan'); await p.reload(); await p.fill('#tool-loan-amount', '80000'); await p.waitForTimeout(400);
     if (!(await p.locator('.tool-out').innerText()).includes('80,000')) errs.push('motion ' + rm + ': number tween did not settle');
+    await ctx.close();
+  }
+  // Ask about this card: with window.claude the button sets the context and lands on #ask
+  {
+    const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 }), p = await ctx.newPage();
+    p.on('pageerror', e => errs.push('askcard pageerror: ' + e));
+    await p.addInitScript(() => { window.claude = { use: async () => null }; });
+    await p.goto(base + '#lesson-ai-limits'); await p.reload();
+    await p.locator('.lc.act .askcard').click();
+    await p.waitForFunction(() => location.hash === '#ask', null, { timeout: 3000 }).catch(() => errs.push('ask button did not land on #ask'));
+    const c = await p.evaluate(() => window.__kitaAskContext);
+    if (!c || !c.includes('What AI cannot do') || !c.includes('It cannot predict prices')) errs.push('ask context wrong: ' + c);
     await ctx.close();
   }
   // failing account write shows a notice

@@ -291,6 +291,7 @@
   function renderAsk(el) {
     cleanup(el);
     const ctx = typeof window.__kitaAskContext === 'string' ? window.__kitaAskContext.slice(0, 120) : '';
+    window.__kitaAskContext = ''; // one-shot: a later plain visit to Ask shows no stale chip
     const chips = ctx ? ['Explain: ' + ctx, 'Give me an example in pesos', 'What can go wrong here?', 'Quiz me on this'] : ["What's a pip?", 'What does bullish mean?', 'Is GCrypto safe for beginners?', 'How do I set a stop-loss?'];
     el.innerHTML = '<div class="stack"><div class="card stack"><label for="ask-q">Type your question</label><textarea id="ask-q" rows="3" maxlength="500"></textarea>' +
       (ctx ? '<p class="small muted">Ask about\u2026</p>' : '') + '<div class="row">' + chips.map(c => '<button type="button" class="btn tool-chip" data-q="' + esc(c) + '">' + esc(c) + '</button>').join('') + '</div>' +

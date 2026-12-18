@@ -55,6 +55,16 @@ K.markets.rows.forEach(r => {
   assert(r.name && r.verdict && r.note);
   for (const k of Object.keys(K.markets.labels)) assert(Number.isInteger(r.scores[k]) && r.scores[k] >= 1 && r.scores[k] <= 5, 'score ' + r.name + ' ' + k);
 });
+// ai course: right after styles, 8 lessons each ending on a quiz; go-links point to known routes
+{
+  const ai = K.courses.find(c => c.id === 'ai');
+  assert(ai && ai.lessons.length === 8, 'ai course');
+  assert.strictEqual(K.courses.findIndex(c => c.id === 'ai'), K.courses.findIndex(c => c.id === 'styles') + 1);
+  const routes = new Set(['ask', ...['coach', 'plan', 'check', 'quiz', 'chart'].map(t => 'tool-' + t), ...lessons.map(l => 'lesson-' + l.id)]);
+  ai.lessons.forEach(l => { assert.strictEqual(l.cards[l.cards.length - 1].v, 'quiz', 'no closing quiz in ' + l.id); l.cards.forEach(k => { if (k.go) assert(routes.has(k.go.href.slice(1)) && k.go.label, 'bad go link in ' + l.id); }); });
+  const hrefs = ai.lessons.flatMap(l => l.cards).filter(k => k.go).map(k => k.go.href);
+  for (const h of ['#ask', '#tool-quiz', '#tool-coach', '#tool-plan', '#tool-check', '#tool-chart']) assert(hrefs.includes(h), 'ai course missing link ' + h);
+}
 console.log('content: ok');
 
 // ---- visuals ----
