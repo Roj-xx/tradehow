@@ -58,7 +58,7 @@
       ]),
       L('basics-leverage', 'Leverage: the trap', 3, [
         art('fire', 'red', 'Trading with borrowed power', 'With 10× leverage, ₱1,000 controls ₱10,000. Wins are 10× bigger. So are losses.'),
-        c('leverage', 'How far until you’re wiped out?', 'At 10×, a 10% move against you wipes out your money. At 100×, just 1%. Slide to see.'),
+        c('leverage', 'How far until you’re wiped out?', 'At 10×, a 10% move against you wipes out your money. At 100×, just 1%. Fees and platform rules usually close you out even sooner. Slide to see.'),
         stat('74–89%', 'Leverage is where most lose', 'That share of regular traders’ CFD accounts lost money in EU regulators’ data.', ['esma']),
         art('shield', 'green', 'Our rule: no leverage', 'While learning, trade "spot" only: you buy the real thing with your own money, so the most you can lose is what you put in.'),
         quiz('With 10× leverage, about how far must price fall against you to wipe out your money?', ['1%', '10%', '50%'], 1, 'At 10×, a 10% drop erases your whole stake. At 100×, 1% does.')
@@ -110,7 +110,7 @@
         quiz('Price closes clearly below a rising trendline. What does that suggest?', ['The uptrend may be weakening', 'Price must now fall to zero', 'The line was surely drawn wrong'], 0, 'A close below the line is a warning, not a guarantee. Price can still bounce back.')
       ]),
       L('trend-ma', 'Moving averages', 3, [
-        c('ma', 'The average smooths the noise', 'A moving average is the average closing price of the last N days. Slide the fast average and watch where the two cross. Faster averages react sooner but give more false alarms.'),
+        c('ma', 'The average smooths the noise', 'A moving average is the average closing price over a set number of recent days, such as 20 or 50. Slide the fast average and watch where the two cross. Faster averages react sooner but give more false alarms.'),
         art('clock', 'gray', 'Averages always lag', 'An average is built from old prices, so it turns after price does. A crossover tells you a move began a while ago. That delay is the price of fewer false alarms.'),
         art('alert', 'orange', 'Crossovers fail in sideways markets', 'When price chops sideways, the averages cross back and forth and each signal loses a little. No setting works every time. Keep a stop-loss and 1% risk per trade whatever the averages say.'),
         quiz('A fast average crosses above a slow one. What is true about that signal?', ['It predicts the future', 'It comes after price already turned', 'It never fails'], 1, 'Averages use past prices, so signals arrive late. Late can still be useful, but it is not a prediction.')
@@ -265,9 +265,9 @@
         quiz('You buy ₱200 of a coin every month. What does that spread?', ['Your entry prices over time', 'Your risk, down to zero', 'Your fees, down to zero'], 0, 'It spreads when you buy, not whether the coin can fall.')
       ]),
       L('crypto-legal', 'What’s legal in the Philippines', 3, [
-        art('bank', 'blue', 'Use a BSP-registered app', 'The Bangko Sentral licenses crypto exchanges (VASPs). PDAX (which powers GCrypto in GCash), Maya and Coins.ph are on its list. Check the BSP list and SEC advisories before you sign up.', ['vasp-list', 'bsp', 'sec-ph']),
+        art('bank', 'blue', 'Use a BSP-registered app', 'The Bangko Sentral licenses crypto exchanges, called VASPs (virtual asset service providers). PDAX (which powers GCrypto in GCash), Maya and Coins.ph are on its list. Check the BSP list and SEC advisories before you sign up.', ['vasp-list', 'bsp', 'sec-ph']),
         art('alert', 'red', 'Offshore exchanges are being blocked', 'Since July 2025 the SEC requires crypto platforms to register. It named OKX, Bybit, KuCoin, MEXC, Bitget, Kraken and others as unregistered, and telcos blocked some.', ['sec-casp', 'sec-flag10', 'telco-block']),
-        art('shield', 'orange', 'Why it matters to you', 'If an unregistered platform freezes your money, no Philippine regulator can help you get it back.', ['bsp-warning']),
+        art('shield', 'orange', 'Why it matters to you', 'If an unregistered platform freezes your money, Philippine regulators may not be able to help you get it back.', ['bsp-warning']),
         quiz('Before signing up to a crypto app, what should you check?', ['Its ads on social media', 'The BSP list and SEC advisories', 'How many friends use it'], 1, 'Official lists and advisories are the checks that matter. They change, so look every time.')
       ])
     ] },
@@ -312,7 +312,7 @@
       ]),
       L('styles-day', 'Day trading', 3, [
         art('clock', 'blue', 'Open and close the same day', 'A day trader closes every trade before the day ends, so nothing is held overnight. That means many quick decisions and a lot of screen time.'),
-        stat('97%', 'Most day traders lose', 'In a study of Brazil, 97% of people who day traded for 300 or more days lost money.', ['brazil']),
+        stat('97%', 'Most day traders lose', 'In a study in Brazil, 97% of people who day traded for 300 or more days lost money.', ['brazil']),
         art('shield', 'orange', 'Our verdict: very hard', 'Fees, spreads and stress eat small profits. Practice on a demo account and track your results honestly before you even think about real money. It is not a shortcut to getting rich.'),
         quiz('A day trader…', ['Holds trades for years', 'Closes trades before the day ends', 'Never uses a stop-loss'], 1, 'Day trading means opening and closing within the same day.')
       ]),
@@ -336,8 +336,8 @@
       ]),
       L('styles-copy', 'Copy trading', 3, [
         art('users', 'blue', 'Copy someone else’s trades', 'Copy trading, also called social or "mirror" trading, repeats another trader’s trades in your account automatically. You pick a person from a leaderboard and the app copies them.'),
-        art('alert', 'orange', 'Past results predict little', 'A leaderboard shows who did well, often through luck or heavy risk. When their luck ends, your savings go with it. You also pay for their mistakes and slow copies.'),
-        art('shield', 'red', 'Our verdict: skip it for now', 'Many copy-trading apps come from brokers the SEC has flagged as unlicensed in the Philippines, so you may have little protection if something goes wrong.', ['sec-forex-2026', 'sec-ph']),
+        art('alert', 'orange', 'Past results predict little', 'A leaderboard shows who did well, often through luck or heavy risk. When their luck ends, your savings go with it. You copy their mistakes too, and your copies can fill at worse prices than theirs.'),
+        art('shield', 'red', 'Our verdict: skip it for now', 'Some popular copy-trading apps come from brokers the SEC has flagged as unlicensed in the Philippines, so you may have little protection if something goes wrong.', ['sec-forex-2026', 'sec-ph']),
         quiz('A trader on a leaderboard made big gains last year. What does that tell you about next year?', ['Very little: past results do not predict', 'They will win again', 'They cannot lose'], 0, 'Luck and risk-taking can look like skill. Past results do not predict future ones.')
       ]),
       L('styles-signals', 'Signal groups and paid mentors', 3, [
@@ -353,8 +353,8 @@
         quiz('An app promises 2% profit every day from "AI". What should you think?', ['Great, sign up', 'Guaranteed returns are a scam warning sign', 'It must be SEC approved'], 1, 'Real markets do not pay fixed daily returns. Promises like that point to a scam.')
       ]),
       L('styles-leverage', 'Leverage and margin', 3, [
-        art('fire', 'red', 'Margin: your deposit as collateral', 'To use leverage you post margin, a deposit the platform holds. With ₱1,000 margin at 10×, you control ₱10,000. The platform can close your trade if losses eat the margin.'),
-        art('scale', 'orange', 'Losses grow too', 'At 10×, a 5% fall costs ₱500 of your ₱1,000 margin. At 20× the same fall costs all ₱1,000. Higher leverage leaves less room to be wrong.'),
+        art('fire', 'red', 'Margin: your deposit as collateral', 'To use leverage you post margin, a deposit the platform holds. With ₱1,000 margin at 10×, you control ₱10,000. The platform can close your trade once losses eat most of it.'),
+        art('scale', 'orange', 'Losses grow too', 'At 10×, a 5% fall costs ₱500 of your ₱1,000 margin. At 20× the same fall costs all ₱1,000, and the platform usually closes you out before that. Higher leverage leaves less room to be wrong.'),
         art('shield', 'red', 'Our verdict: no leverage yet', 'Stay on spot with your own money while learning. Try the slider in <a href="#lesson-basics-leverage">Leverage: the trap</a> to see how fast it wipes you out.'),
         quiz('You post ₱1,000 margin at 20×. About how big is your position?', ['₱1,000', '₱20,000', '₱200'], 1, '20 × ₱1,000 = ₱20,000, so a 5% fall costs your whole margin.')
       ]),
@@ -366,14 +366,14 @@
       ]),
       L('styles-futures', 'Futures and perpetual swaps', 3, [
         art('clock', 'blue', 'A contract on a future price', 'A futures contract is an agreement to buy or sell at a set price on a set date. Traders use them to bet on price moves without owning the coin, usually with leverage.'),
-        art('scale', 'orange', 'Perpetuals and funding rates', 'A perpetual swap has no expiry. To keep its price near the real price, one side pays the other a regular funding rate, so you may pay just for holding a position.'),
-        art('shield', 'red', 'Our verdict: not for beginners', 'Leverage, funding fees and fast liquidation are a harsh mix. Many exchanges that offer these products are on the SEC’s list of unregistered platforms here.', ['sec-flag10']),
-        quiz('A funding rate on a perpetual swap is…', ['A fee paid between traders to keep price near spot', 'A tax paid to the BSP', 'A free bonus'], 0, 'Longs and shorts pay each other so the contract price stays close to the real price.')
+        art('scale', 'orange', 'Perpetuals and funding rates', 'A perpetual swap ("perp") has no expiry date. To keep its price near the real (spot) price, one side pays the other a funding fee every few hours, so holding a position can cost you money.'),
+        art('shield', 'red', 'Our verdict: not for beginners', 'Leverage, funding fees and fast liquidation are a harsh mix. Several exchanges that offer these products have been named by the SEC as unregistered here.', ['sec-flag10']),
+        quiz('A funding rate on a perpetual swap is…', ['A fee paid between traders to keep price near spot', 'A tax paid to the BSP', 'A free bonus'], 0, 'Depending on the market, buyers pay sellers or the other way round, so the contract price stays close to spot.')
       ]),
       L('styles-options', 'Options basics', 3, [
-        art('receipt', 'blue', 'The right, not the duty', 'An option gives the right, not the duty, to buy (a call) or sell (a put) something at a set price before a date. You pay a price for that right, called the premium.'),
+        art('receipt', 'blue', 'The right, not the duty', 'An option gives the right, not the duty, to buy (a call) or sell (a put) something at a set price by a set date. You pay a price for that right, called the premium.'),
         art('alert', 'orange', 'Time is against the buyer', 'A bought option loses value as expiry nears, even if price does not move, so you can lose the whole premium quickly. Selling options can lose far more than you put in.'),
-        art('shield', 'red', 'Our verdict: skip for now', 'Options need extra math and can lose money fast. Learn spot basics first. Any platform offering them must be licensed here, so check before you sign up.', ['sec-ph']),
+        art('shield', 'red', 'Our verdict: skip for now', 'Options need extra math and can lose money fast. Learn spot basics first. Check that any platform offering them is registered with the SEC before you sign up.', ['sec-ph']),
         quiz('The most someone who buys an option can lose is…', ['Unlimited', 'The premium they paid', 'Nothing'], 1, 'A buyer risks the premium. A seller of options can lose much more.')
       ]),
       L('styles-cfd', 'CFDs', 3, [
@@ -386,46 +386,46 @@
         art('scale', 'blue', 'Profit when price falls', 'Short selling means borrowing something, selling it, and buying it back later, hopefully cheaper. You keep the difference. If it gets more expensive, you lose.'),
         art('alert', 'red', 'Losses have no ceiling', 'A price can fall at most to zero, so your gain is capped. It can rise many times over, so your loss is not. That asymmetry makes shorting dangerous for beginners.'),
         art('shield', 'green', 'Our verdict: buy-only for now', 'Spot buying cannot lose more than you put in. Stay with that while learning, and simply stay out of downtrends rather than betting against them.'),
-        quiz('Short selling something priced at ₱100, the most you can gain is…', ['₱100, if it falls to zero', 'Unlimited', '₱0'], 0, 'Price cannot go below zero, so the gain is capped. The loss on the way up is not.')
+        quiz('Short selling something priced at ₱100, the most you can gain is…', ['₱100, if it falls to zero', 'Unlimited', '₱0'], 0, 'Price cannot go below zero, so the gain is capped at ₱100, before fees. The loss on the way up is not.')
       ]),
       L('styles-staking', 'Staking and "earn" products', 3, [
-        art('coin', 'blue', 'Rewards for locking coins', 'Staking means locking coins to help run a network and getting paid more coins. "Earn" products lend your coins out and pay interest.'),
+        art('coin', 'blue', 'Rewards for locking coins', 'Staking means locking coins to help run a network and getting paid more coins. Locked coins can take days or weeks to free up, so you may not be able to sell in a drop. "Earn" products often lend your coins out and pay interest.'),
         art('alert', 'orange', 'Yield has a source', 'Interest has to come from borrowers, fees or new money. A very high yield means very high risk. Platforms can freeze withdrawals, and the coin can fall by more than the reward.'),
         art('shield', 'orange', 'Our verdict: only registered, only spare', 'Crypto balances are not bank deposits. Use only a registered platform and money you can afford to lose. Check the registration first.', ['bsp-warning', 'sec-casp']),
         quiz('A platform promises "12% every month, guaranteed". This is…', ['Normal', 'A red flag', 'Bank-insured'], 1, 'Guaranteed high returns are a classic scam sign.')
       ]),
       L('styles-p2p', 'P2P trading', 3, [
-        art('users', 'blue', 'Buy from a person, not the exchange', 'On a P2P market you trade pesos for crypto with another user, often by e-wallet or bank transfer. The platform holds the coins in escrow until payment is confirmed.'),
+        art('users', 'blue', 'Buy from a person, not the exchange', 'On a P2P market you trade pesos for crypto with another user, often by e-wallet or bank transfer. The platform locks the seller’s coins until payment is confirmed. This is called escrow.'),
         art('alert', 'red', 'Where scams happen', 'Never release coins until the money is in your own account. Watch for fake screenshots, reversed transfers and buyers who want to chat off-platform. Keep the whole deal in the app.'),
         art('shield', 'orange', 'Our verdict: registered platforms only', 'Use a BSP-registered platform, pay and get paid only through your own accounts, and never take money from a third party. Check the current list first.', ['bsp', 'vasp-list']),
         quiz('When should you release coins in a P2P trade?', ['When the buyer sends a screenshot', 'Only after the money shows in your own account', 'Before payment, to build trust'], 1, 'Screenshots can be faked. Release only when the money has really arrived.')
       ]),
       L('styles-memecoins', 'Memecoins, presales and airdrops', 3, [
-        art('fire', 'orange', 'Coins built on hype', 'Memecoins have little use beyond attention. Prices can rocket and collapse in hours. Presales and ICOs sell new coins before they trade on any exchange.'),
+        art('fire', 'orange', 'Coins built on hype', 'Memecoins have little use beyond attention. Prices can rocket and collapse in hours. Presales and ICOs (initial coin offerings) sell new coins before they trade on any exchange.'),
         art('alert', 'red', 'Rug pulls', 'In a rug pull, creators sell their coins or vanish with the money and the price drops to near zero. Fake "airdrops" ask you to connect a wallet or sign a message, which can empty it.'),
         art('shield', 'red', 'Our verdict: treat as gambling', 'Never put in money you need. Never connect your wallet to a link someone sends. A real airdrop never asks for your recovery phrase.'),
         quiz('A stranger messages a link to claim a free token and asks you to connect your wallet. You should…', ['Connect quickly', 'Ignore it, it may drain your wallet', 'Share your recovery phrase'], 1, 'Unknown links and wallet signatures are a common way to steal crypto.')
       ]),
       L('styles-arbitrage', 'Arbitrage', 3, [
-        art('scale', 'blue', 'Same thing, two prices', 'Arbitrage means buying where something is cheaper and selling where it is dearer at the same time. The gap between the prices is the profit.'),
+        art('scale', 'blue', 'Same thing, two prices', 'Arbitrage means buying where something is cheaper and selling where it is pricier at the same time. The gap between the prices is the profit.'),
         art('receipt', 'orange', 'Why it is not free money', 'Professionals use fast bots, so gaps close in seconds. Fees, transfer delays and withdrawal limits eat the gap, and price can move while your coins are in transit.'),
         art('shield', 'orange', 'Our verdict: not for beginners', '"Guaranteed arbitrage" offers are common scams. Learn simple spot trading first, and check every fee before moving money anywhere.'),
         quiz('Why do beginners rarely profit from arbitrage?', ['Gaps close fast and fees eat the profit', 'It is banned', 'Prices never differ'], 0, 'Faster traders take the gap, and fees plus delays remove what is left.')
       ]),
       L('styles-prop', 'Prop firms and "funded accounts"', 3, [
-        art('bank', 'blue', 'Pay a fee, trade their money', 'A prop firm sells a challenge: you pay a fee and trade to hit a profit target without breaking loss limits. Pass and you may get a "funded" account with a profit split.'),
+        art('bank', 'blue', 'Pay a fee, trade their money', 'A prop (proprietary trading) firm sells a challenge: you pay a fee and trade to hit a profit target without breaking loss limits. Pass and you may get a "funded" account with a profit split.'),
         art('alert', 'orange', 'The fee is certain, the payout is not', 'Strict loss limits make many attempts fail, and the fee is gone each time. Check what is real too, because some "funded" accounts trade only simulated money.'),
         art('shield', 'red', 'Our verdict: skip', 'Paying for repeated challenges is paying to gamble. Check any firm with the SEC before you pay. For free practice, use a demo account.', ['sec-ph']),
         quiz('What is certain in a prop firm challenge?', ['The payout', 'The fee you pay', 'A funded account'], 1, 'The fee is paid up front. Everything else depends on passing strict rules.')
       ]),
       L('styles-dca', 'Dollar-cost averaging', 2, [
         art('coin', 'green', 'Buy a little, on a schedule', 'Dollar-cost averaging (DCA) means putting the same small amount in at regular times, such as ₱500 a month, whatever the price. You never try to pick the perfect day.'),
-        art('book', 'blue', 'Read the full lesson', 'See <a href="#lesson-crypto-dca">Buying slowly vs trading</a> for the numbers. DCA does not remove risk: price can fall for years, so use only money you can leave alone.'),
+        art('book', 'blue', 'Read the full lesson', 'See <a href="#lesson-crypto-dca">Buying slowly vs trading</a> for more. DCA does not remove risk: price can fall for years, so use only money you can leave alone.'),
         quiz('Dollar-cost averaging means…', ['Buying a fixed amount at regular times', 'Going all in on one day', 'Using leverage'], 0, 'You invest the same amount on a schedule instead of timing the market.')
       ]),
       L('styles-ph-stocks', 'Philippine stocks, index funds and UITFs', 3, [
-        art('bank', 'blue', 'Shares of local companies', 'The Philippine Stock Exchange (PSE) lists local companies. You buy shares through a licensed broker. Prices still move, but you own a slice of a real business.', ['sec-ph']),
-        art('users', 'green', 'Funds spread the risk', 'An index fund holds many companies at once, so one failure matters less. A UITF is a pooled fund that banks offer and a professional manager runs. Check the fees and risk label first.', ['bsp']),
+        art('bank', 'blue', 'Shares of local companies', 'The Philippine Stock Exchange (PSE) lists local companies. You buy shares through an SEC-licensed broker. Prices still move, but you own a slice of a real business.', ['sec-ph']),
+        art('users', 'green', 'Funds spread the risk', 'An index fund holds many companies at once, so one failure matters less. A UITF (unit investment trust fund) is a pooled fund that banks offer and a professional manager runs. Check the fees and risk label first.', ['bsp']),
         art('shield', 'green', 'Our verdict: calmer than crypto', 'Not risk-free: all of these can fall. But with a licensed broker or bank, a spread-out fund and money you will not need soon, they suit beginners better than leveraged products.'),
         quiz('Why can an index fund be calmer than a single stock?', ['It holds many companies, so one failure matters less', 'It cannot lose value', 'It pays a guaranteed return'], 0, 'Spreading across many companies reduces the damage from any one of them. It can still fall.')
       ]),
@@ -443,8 +443,8 @@
         quiz('Which job fits AI best for a beginner?', ['Telling you what will go up', 'Quizzing you on what you learned', 'Picking your next trade'], 1, 'AI teaches and checks. Nobody, including AI, knows what price does next.')
       ]),
       L('ai-limits', 'What AI cannot do', 3, [
-        art('alert', 'red', 'It cannot predict prices', 'No AI knows tomorrow\'s price. If it sounds sure about the future, it is guessing. Treat any forecast as a story, not a signal.'),
-        art('alert', 'orange', 'It makes things up', 'AI can state wrong facts in a confident voice. This is called a "hallucination". It also may not know today\'s news unless you paste it in, and it can agree with you too easily.'),
+        art('alert', 'red', 'It cannot predict prices', 'No AI knows tomorrow’s price. If it sounds sure about the future, it is guessing. Treat any forecast as a story, not a signal.'),
+        art('alert', 'orange', 'It makes things up', 'AI can state wrong facts in a confident voice. This is called a "hallucination". It also may not know today’s news unless you paste it in, and it can agree with you too easily.'),
         art('shield', 'green', 'Your rule: AI teaches, you decide', 'Use AI to learn and to check. Then verify any rule or license yourself on the official BSP and SEC sites before you act.', ['bsp', 'sec-ph']),
         quiz('AI gives a very confident answer about a BSP rule. What do you do?', ['Trust it, it sounds sure', 'Check the BSP site yourself', 'Ask the AI again until it agrees'], 1, 'Confidence is not proof. Verify rules at the official source.')
       ]),
@@ -464,7 +464,7 @@
         quiz('An AI says it "sees a breakout" on your chart. What does that mean for your trade?', ['Buy now', 'Nothing by itself; follow your plan', 'It is guaranteed'], 1, 'It is a description, not a promise. Only your rules justify a trade.')
       ]),
       L('ai-scams', 'AI bots and AI signals are scam bait', 3, [
-        art('alert', 'red', 'The usual pitch', '"Our AI wins 90%." "Guaranteed daily profit." "Deposit into our platform." "Pay to join the signal group." Real funds never promise returns.', ['sec-ph', 'bsp-warning']),
+        art('alert', 'red', 'The usual pitch', '"Our AI wins 90%." "Guaranteed daily profit." "Deposit into our platform." "Pay to join the signal group." Real trading never comes with guaranteed returns.', ['sec-ph', 'bsp-warning']),
         go(art('shield', 'orange', '"AI" is just a new label', 'The scam is old: guaranteed returns, pressure to hurry, and your deposit goes to them. Check who is licensed on the SEC site first. Learn the scam signs here.', ['sec-ph']), '#lesson-styles-bots', 'Read: AI trading bots'),
         quiz('A group says its AI bot wins 90% of trades if you deposit ₱10,000 with them. You…', ['Deposit a small test', 'Walk away: it is a scam sign', 'Ask a friend to join'], 1, 'Promised wins plus a deposit to their platform is a classic scam pattern.')
       ]),
@@ -603,7 +603,7 @@
     V('bitcoin-3b1b', 'But how does bitcoin actually work?', '3Blue1Brown', 'https://www.youtube.com/watch?v=bBC-nXj3Ng4', 'Deep but clear: what makes Bitcoin work.', ['crypto-what']),
     V('bitcoin-whiteboard', 'What Is Bitcoin? (Whiteboard Animated)', 'Whiteboard Crypto', 'https://www.youtube.com/watch?v=5bdaV-_FcQ0', 'A gentle animated start.', ['crypto-what']),
     V('stablecoin', 'What is a Stablecoin? (How they work)', '', 'https://www.youtube.com/watch?v=pGzfexGmuVw', 'Animated explainer of stablecoins.', ['crypto-stable']),
-    V('forex-rayner', 'Forex Trading for Beginners (playlist)', 'Rayner Teo', 'https://www.youtube.com/playlist?list=PLT6_Bt_TKitIBM5d1QFprg8V-lis4_qWO', 'Watch for chart reading: candles, support and resistance, risk. Remember forex brokers aren’t SEC-registered here.', ['forex-what', 'charts-candle', 'charts-sr', 'trend-structure', 'trend-lines']),
+    V('forex-rayner', 'Forex Trading for Beginners (playlist)', 'Rayner Teo', 'https://www.youtube.com/playlist?list=PLT6_Bt_TKitIBM5d1QFprg8V-lis4_qWO', 'Watch for chart reading: candles, support and resistance, risk. Remember the SEC warns against unregistered forex brokers here.', ['forex-what', 'charts-candle', 'charts-sr', 'trend-structure', 'trend-lines']),
     V('investing-bagel', 'Investing STILL Won’t Make You Rich (Probably)', 'The Plain Bagel', 'https://www.youtube.com/watch?v=H5jPJQ5cVGU', 'An honest reality check.', ['basics-what', 'styles-invest-trade', 'styles-position', 'styles-dca']),
     V('boyle-retail', 'Patrick Boyle on retail trading, fake gurus and bubbles', 'The Plain Bagel', 'https://www.youtube.com/watch?v=kgs9JHPxygo', 'A former hedge fund manager on why most retail traders lose.', ['styles-signals', 'styles-copy', 'styles-memecoins', 'risk-scoreboard']),
     V('day-trading-felix', 'The Truth About Day Trading (search)', 'Ben Felix', 'https://www.youtube.com/results?search_query=Ben+Felix+The+Truth+About+Day+Trading', 'Research on day trading results. Opens a YouTube search.', ['styles-day', 'styles-scalp']),
