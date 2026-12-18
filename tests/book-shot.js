@@ -28,7 +28,7 @@ let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.error('FAIL', m
       const c = await p.evaluate(() => KitaBook.pages().index.contents + 1); ok((await num()).includes(String(c)), tag + ' Contents button -> page ' + c + ' (' + await num() + ')');
       const target = await p.evaluate(() => KitaBook.pages().index['course-risk'] + 1);
       await p.click('.bk-sheet a.bk-ref[data-pg="' + target + '"]'); await p.waitForTimeout(100);
-      ok((await num()).includes(String(target)), tag + ' contents link jumps to ' + target + ' (' + await num() + ')');
+      ok(await p.evaluate(t => [...document.querySelectorAll('.bk-base .bk-sheet footer')].some(f => f.textContent.trim() === String(t)), target), tag + ' contents link jumps to ' + target + ' (' + await num() + ')');
       const before = await num(), box = await p.locator('.bk-stage').boundingBox(), y = box.y + box.height / 2;
       await p.mouse.move(box.x + box.width * .8, y); await p.mouse.down(); await p.mouse.move(box.x + box.width * .5, y, { steps: 5 }); await p.mouse.move(box.x + box.width * .2, y, { steps: 5 }); await p.mouse.up();
       await p.waitForTimeout(750); ok(await num() !== before, tag + ' swipe left advances ' + before + ' -> ' + await num());
