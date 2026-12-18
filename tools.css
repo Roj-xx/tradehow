@@ -8,3 +8,5 @@
 .card .btn-primary{background:var(--accent)}
 .tool-chk{min-height:44px;align-items:center}
 .tool-chk label{min-height:44px;display:inline-flex;align-items:center}
+.card[hidden]{display:none}
+.tool-chk input[type=file],#tool-chart-file{padding:8px 12px}
