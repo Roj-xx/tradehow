@@ -166,48 +166,75 @@
     const pgs = pages(), N = pgs.length, V = window.KitaVisuals;
     const I = n => V.icon(n, 20);
     el.innerHTML = '<div class="bk"><div class="bk-bar"><button type="button" class="btn bk-toc-btn">' + I('book') + 'Contents</button><span class="bk-status tiny muted" role="status" aria-live="polite"></span><button type="button" class="btn btn-primary bk-dl" hidden>Download PDF</button></div>' +
-      '<div class="bk-stage" tabindex="0" aria-label="Book pages. Swipe or use the arrow keys."><div class="bk-track"></div></div>' +
-      '<div class="bk-nav"><button type="button" class="btn bk-prev" aria-label="Previous page">&#8249;</button><span class="bk-num num" aria-live="polite"></span><button type="button" class="btn bk-next" aria-label="Next page">&#8250;</button></div></div>';
-    const $ = s => el.querySelector(s), stage = $('.bk-stage'), track = $('.bk-track'), num = $('.bk-num'), status = $('.bk-status');
-    let cur = 0, x = 0, wide = false, s = 1, sw = 0, busy = false;
+      '<div class="bk-stage" tabindex="0" aria-label="Book pages. Swipe or use the arrow keys."><div class="bk-book"><div class="bk-base"></div></div></div>' +
+      '<div class="bk-nav"><button type="button" class="btn bk-prev" aria-label="Previous page">&#8249;</button><span class="bk-num num"><input class="bk-pg" type="text" inputmode="numeric" pattern="[0-9]*" enterkeyhint="go" aria-label="Page number, type to jump" autocomplete="off"> / ' + N + '</span><button type="button" class="btn bk-next" aria-label="Next page">&#8250;</button></div></div>';
+    const $ = s => el.querySelector(s), stage = $('.bk-stage'), book = $('.bk-book'), base = $('.bk-base'), pg = $('.bk-pg'), status = $('.bk-status');
+    let cur = 0, wide = false, s = 1, turn = null;
     const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
     const step = () => wide ? 2 : 1;
     const start = i => wide ? (i === 0 ? 0 : (i % 2 ? i : i - 1)) : i; // wide: cover alone on the right, then pairs (1,2) (3,4)
-    const view = i => { // one view = one page (narrow) or one two-page spread (wide)
-      if (i < 0 || i >= N) return '<div class="bk-view"></div>';
-      return '<div class="bk-view">' + (wide ? (i === 0 ? '<div class="bk-blank"></div>' : sheet(i)) + (i === 0 ? sheet(0) : sheet(i + 1)) : sheet(i)) + '</div>';
-    };
-    const place = () => { // three lazily drawn views: previous, current, next
-      const c = start(cur); cur = c;
-      track.innerHTML = view(c - step()).replace('bk-view', 'bk-view p') + view(c).replace('bk-view', 'bk-view c') + view(c + step()).replace('bk-view', 'bk-view n');
-      [...track.children].forEach((v, k) => { v.style.transform = 'translateX(' + (k - 1) * sw + 'px)'; });
-      num.textContent = wide && cur > 0 ? (cur + 1) + '–' + Math.min(N, cur + 2) + ' / ' + N : (cur + 1) + ' / ' + N;
+    const spread = c => wide ? (c === 0 ? [null, 0] : [c, c + 1 < N ? c + 1 : null]) : [c];
+    const sh = i => i == null ? '<div class="bk-blank"></div>' : sheet(i);
+    const fix = root => { root.querySelectorAll('a[href^="http"]').forEach(a => { a.tabIndex = -1; }); };
+    const show = () => {
+      cur = start(cur); base.innerHTML = spread(cur).map(sh).join(''); fix(base);
+      if (document.activeElement !== pg) pg.value = cur + 1;
       $('.bk-prev').disabled = cur <= 0; $('.bk-next').disabled = cur + step() >= N;
-      track.querySelectorAll('.bk-sheet').forEach(e => { e.style.setProperty('--s', s); });
-      track.querySelectorAll('a[href^="http"]').forEach(a => { a.tabIndex = -1; });
     };
-    const setX = v => { x = v; track.style.transform = 'translateX(' + v + 'px)'; };
     const size = () => {
       const w = stage.clientWidth, h = stage.clientHeight; wide = w >= 1000;
-      const per = wide ? 2 : 1; s = Math.max(0.3, Math.min((w - 24) / (W * per), (h - 8) / H, 1.6)); sw = w;
+      s = Math.max(0.3, Math.min((w - 24) / (W * step()), (h - 16) / H, 1.6));
       stage.style.setProperty('--s', s); stage.style.setProperty('--sh', Math.round(H * s) + 'px'); stage.style.setProperty('--sw', Math.round(W * s) + 'px');
-      setX(0); place();
+      if (turn) end(true); show();
     };
-    const animate = (to, done) => {
-      if (reduce()) { setX(to); done(); return; }
-      busy = true; track.style.transition = 'transform .3s cubic-bezier(.2,.8,.2,1)'; track.style.transform = 'translateX(' + to + 'px)'; x = to;
-      let fin = false; const end = () => { if (fin) return; fin = true; track.style.transition = ''; busy = false; done(); };
-      track.addEventListener('transitionend', end, { once: true }); setTimeout(end, 340);
+    // A turn lifts one leaf off the book and rotates it about the spine. Underneath, the base already shows
+    // what is uncovered as it goes. Narrow: the leaf is the whole page; wide: the outer half of the spread.
+    const begin = dir => {
+      const tgt = Math.max(0, start(cur) + dir * step());
+      if ((dir > 0 && cur + step() >= N) || (dir < 0 && cur <= 0)) return null;
+      const t = { dir, tgt, p: 0 };
+      let under, front, back, side;
+      if (!wide) { side = 'full'; if (dir > 0) { under = [tgt]; front = cur; back = null; } else { under = [cur]; front = tgt; back = null; } }
+      else {
+        const [L, R] = spread(cur), [L2, R2] = spread(tgt);
+        if (dir > 0) { side = 'r'; under = [L, R2]; front = R; back = L2; } else { side = 'l'; under = [L2, R]; front = L; back = R2; }
+      }
+      base.innerHTML = under.map(sh).join(''); fix(base);
+      const leaf = document.createElement('div'); leaf.className = 'bk-leaf ' + side;
+      leaf.innerHTML = '<div class="bk-face f">' + sh(front) + '<i class="bk-shade"></i></div><div class="bk-face b">' + (back == null && !wide ? '<div class="bk-sheet bk-back"></div>' : sh(back)) + '<i class="bk-shade"></i></div>';
+      fix(leaf); book.append(leaf);
+      // narrow "previous" brings the page back from the left, so it starts fully turned
+      t.from = !wide && dir < 0 ? -180 : 0; t.to = !wide && dir < 0 ? 0 : (side === 'l' ? 180 : -180);
+      t.leaf = leaf; t.shade = [...leaf.querySelectorAll('.bk-shade')];
+      turn = t; set(0); return t;
     };
-    const jump = dir => { // dir +1 / -1: commit the page change now, then slide the view into place from where it is
-      let tgt = start(cur) + dir * step(); if (tgt < 0 && cur > 0) tgt = 0; if (tgt < 0 || tgt >= N) { animate(0, () => {}); return; }
-      const w = sw * dir; cur = tgt; const was = x;
-      track.style.transition = ''; place(); setX(was + w); void track.offsetWidth;
-      animate(0, () => { setX(0); });
+    const set = p => { // p: 0 = untouched, 1 = turned
+      const t = turn; t.p = p; const a = t.from + (t.to - t.from) * p;
+      t.leaf.style.transform = 'rotateY(' + a + 'deg)';
+      const k = Math.sin(Math.abs(a) / 180 * Math.PI); t.shade.forEach(e => { e.style.opacity = (k * 0.35).toFixed(3); });
+      book.style.setProperty('--lift', k.toFixed(3));
     };
-    const goTo = i => { cur = Math.max(0, Math.min(N - 1, i)); track.style.transition = ''; setX(0); place(); busy = false; };
+    const end = done => { const t = turn; if (!t) return; turn = null; t.leaf.remove(); book.style.setProperty('--lift', 0); if (done) cur = t.tgt; show(); };
+    const run = (to, ms) => { // animate the current turn's p to 0 or 1, interruptible
+      const t = turn; t.goal = to; const from = t.p, d = Math.max(120, ms * Math.abs(to - from)), t0 = performance.now();
+      const ease = x => 1 - Math.pow(1 - x, 3);
+      t.raf && cancelAnimationFrame(t.raf);
+      const tick = now => { if (turn !== t) return; const x = Math.min(1, (now - t0) / d); set(from + (to - from) * ease(x)); if (x < 1) t.raf = requestAnimationFrame(tick); else end(to === 1); };
+      t.raf = requestAnimationFrame(tick);
+    };
+    const jump = dir => {
+      if (turn) end(turn.goal === 1); // a click mid-turn settles the last one at once, where it was heading
+      if (reduce()) { const tgt = start(cur) + dir * step(); if (tgt >= 0 && tgt < N) { cur = tgt; show(); } return; }
+      if (begin(dir)) run(1, 560);
+    };
+    const goTo = i => { if (turn) end(false); cur = Math.max(0, Math.min(N - 1, i)); show(); };
     $('.bk-prev').onclick = () => jump(-1); $('.bk-next').onclick = () => jump(1);
     $('.bk-toc-btn').onclick = () => goTo(pgs.index.contents);
+    // editable page number: type a page and press Enter (or leave the field) to go there
+    pg.addEventListener('focus', () => pg.select());
+    const commit = () => { const n = parseInt(pg.value, 10); if (n >= 1 && n <= N) goTo(n - 1); else pg.value = cur + 1; };
+    pg.addEventListener('change', commit);
+    pg.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); commit(); pg.blur(); } else if (e.key === 'Escape') { pg.value = cur + 1; pg.blur(); } });
     const keys = e => {
       if (!el.isConnected) { document.removeEventListener('keydown', keys); return; }
       if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
@@ -215,26 +242,29 @@
     };
     document.addEventListener('keydown', keys);
     el.addEventListener('click', e => { const a = e.target.closest('[data-pg]'); if (a && !moved) { e.preventDefault(); goTo(+a.dataset.pg - 1); } });
-    // swipe: the view follows the finger 1:1; grabbing it mid-slide takes over from the current position
+    // drag: the leaf follows the finger; release past a third (or with a flick) finishes the turn
     let dn = null, moved = false;
-    const curX = () => new DOMMatrix(getComputedStyle(track).transform).m41;
     stage.addEventListener('pointerdown', e => {
-      if (e.button) return; if (busy) { const v = curX(); track.style.transition = ''; setX(v); busy = false; }
-      dn = { id: e.pointerId, x0: e.clientX, y0: e.clientY, base: x, t: performance.now(), lx: e.clientX, lt: performance.now(), v: 0, drag: false }; moved = false;
+      if (e.button) return;
+      if (turn) end(turn.goal === 1);
+      dn = { id: e.pointerId, x0: e.clientX, y0: e.clientY, lx: e.clientX, lt: performance.now(), v: 0, drag: false }; moved = false;
     });
     stage.addEventListener('pointermove', e => {
       if (!dn || e.pointerId !== dn.id) return; const dx = e.clientX - dn.x0, dy = e.clientY - dn.y0;
-      if (!dn.drag) { if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(dy)) return; dn.drag = true; moved = true; try { stage.setPointerCapture(e.pointerId); } catch (_) {} }
+      if (!dn.drag) {
+        if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(dy)) return;
+        dn.drag = true; moved = true; dn.dir = dx < 0 ? 1 : -1; try { stage.setPointerCapture(e.pointerId); } catch (_) {}
+        if (!reduce()) begin(dn.dir);
+      }
       const t = performance.now(); dn.v = (e.clientX - dn.lx) / Math.max(1, t - dn.lt); dn.lx = e.clientX; dn.lt = t;
-      let v = dn.base + dx; if ((v > 0 && cur <= 0) || (v < 0 && cur + step() >= N)) v *= 0.3; // rubber band at the ends
-      setX(v);
+      if (turn) set(Math.max(0, Math.min(1, -dn.dir * dx / (W * s * (wide ? 2 : 1.2)))));
     });
     const up = e => {
       if (!dn || e.pointerId !== dn.id) return; const d = dn; dn = null; if (!d.drag) return;
       setTimeout(() => { moved = false; }, 0);
-      const go = (x < -sw * 0.2 || d.v < -0.4) ? 1 : (x > sw * 0.2 || d.v > 0.4) ? -1 : 0;
-      if (go && !((go > 0 && cur + step() >= N) || (go < 0 && cur <= 0))) { const was = x; cur = Math.max(0, start(cur) + go * step()); const sh = sw * go; track.style.transition = ''; place(); setX(was + sh); void track.offsetWidth; animate(0, () => setX(0)); }
-      else animate(0, () => setX(0));
+      const flick = -d.dir * d.v > 0.4, back = -d.dir * d.v < -0.4;
+      if (reduce()) { if (flick || Math.abs(e.clientX - d.x0) > W * s * 0.25) jump(d.dir); return; }
+      if (turn) run((flick || turn.p > 0.33) && !back ? 1 : 0, 560);
     };
     stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);
     new ResizeObserver(() => { if (stage.clientWidth) size(); }).observe(stage);
