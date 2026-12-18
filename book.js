@@ -1,6 +1,6 @@
 // TradeHow book mode: a flipbook (render) and a fixed list of A-sheet pages (pages), built only from KITA + KitaVisuals.
 (function () {
-  const W = 400, H = 566, BODY_H = 462, GAP = 12; // design size of one sheet in px; BODY_H = room for blocks
+  const TOC_PER = 15, W = 400, H = 566, BODY_H = 462, GAP = 12; // design size of one sheet in px; BODY_H = room for blocks
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const https = u => /^https:\/\//.test(u || '') ? u : '';
   const ref = (id, label) => '<a class="bk-ref" data-pg="§p:' + id + '§" href="#pg-§p:' + id + '§">' + label + '</a>';
@@ -37,9 +37,10 @@
 
     // cover, contents, truths
     secs.push({ id: 'cover', items: [{ id: 'cover', kind: 'cover', blocks: [] }] });
-    secs.push({ id: 'contents', items: [{ id: 'contents', title: 'Contents', blocks: [{ html: '§contents§' }] }] });
+    const tocN = K.courses.length + 1 + 1 + (K.videos && K.videos.length ? 1 : 0) + 1 + 1 + 1 + 1; // courses + guides, gallery, glossary, videos, sources, answers
+    secs.push({ id: 'contents', items: [{ id: 'contents', title: 'Contents', blocks: [{ html: '§contents0§' }], more: Math.ceil(tocN / TOC_PER) - 1 }] });
     const pathB = K.path.map(p => '<div class="bk-b bk-step"><span class="bk-box"></span><div><h3>' + txt(p.title) + (p.free ? ' (free)' : '') + '</h3><p>' + txt(p.b) + '</p></div></div>').join('');
-    secs.push({ id: 'truths', items: [{ id: 'truths', title: 'Before you start', blocks: [{ html: '<h2 class="bk-h2">Three honest truths</h2>' }].concat(K.home.truths.map(cardBlock), [{ html: '<h2 class="bk-h2">Your path</h2>' }, { html: pathB }]) }] });
+    secs.push({ id: 'truths', items: [{ id: 'truths', title: 'Three honest truths', blocks: K.home.truths.map(cardBlock).concat([{ html: '<h2 class="bk-h2">Your path</h2>' }, { html: pathB }]) }] });
 
     // courses
     const answers = [];
@@ -126,7 +127,8 @@
       const h1 = '<h2 class="bk-h1">' + esc(it.title) + '</h2>';
       if (it.id === 'contents') it.blocks[0].html = h1 + it.blocks[0].html;
       else it.blocks[0] = { ...it.blocks[0], html: h1 + it.blocks[0].html };
-      const groups = it.id === 'contents' ? [it.blocks] : pk.pack(it.blocks);
+      let groups = it.id === 'contents' ? [it.blocks] : pk.pack(it.blocks);
+      if (it.id === 'contents') for (let k = 1; k <= it.more; k++) groups.push([{ html: '<h2 class="bk-h1">Contents (continued)</h2>§contents' + k + '§' }]);
       groups.forEach((g, n) => {
         const ans = g.filter(b => b.ans).map(b => b.ans);
         add(n === 0 ? it.id : null, { kind: it.id === 'contents' ? 'contents' : 'page', title: it.title, sub: it.sub, cont: n > 0, html: g.map(b => b.html).join(''), ans });
@@ -135,9 +137,9 @@
     }));
     pk.done();
     // contents body, then resolve every page token
-    const tocHtml = '<ul class="bk-toc big">' + toc.map(t => '<li>' + ref(t[0], esc(t[1])) + '<i></i><span>§p:' + t[0] + '§</span></li>').join('') + '</ul>';
+    const tocHtml = k => '<ul class="bk-toc big">' + toc.slice(k * TOC_PER, (k + 1) * TOC_PER).map(t => '<li>' + ref(t[0], esc(t[1])) + '<i></i><span>§p:' + t[0] + '§</span></li>').join('') + '</ul>';
     const num = id => idx[id] == null ? null : idx[id] + 1;
-    const fix = h => h.replace(/§contents§/g, tocHtml)
+    const fix = h => h.replace(/§contents(\d)§/g, (m, k) => tocHtml(+k))
       .replace(/<a class="bk-ref" data-pg="§p:([^§]+)§" href="[^"]*">(.*?)<\/a>/g, (m, id, t) => num(id) ? m : t)
       .replace(/§p:([^§]+)§/g, (m, id) => num(id) || '');
     pgs.forEach((p, i) => { p.n = i + 1; p.html = fix(p.html); });

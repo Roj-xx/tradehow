@@ -1,5 +1,5 @@
 // shortcut: bump V when files change so phones fetch the new version.
-const V = 'tradehow-v1';
+const V = 'tradehow-v2';
 const CORE = ['./', 'index.html', 'base.css', 'visuals.css', 'tools.css', 'styles.css',
   'content.js', 'visuals.js', 'tools.js', 'app.js', 'offline.js', 'manifest.webmanifest',
   'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
