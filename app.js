@@ -65,11 +65,11 @@
 
   // ---- App ----
   const K = window.KITA, V = window.KitaVisuals, T = window.KitaTools;
-  const S = { fields: {}, toolHost: document.createElement('div'), lock: 0, dirty: false };
+  const S = { fields: {}, toolHost: document.createElement('div'), lock: 0, dirty: false, pop: null, nav: null };
   const main = document.getElementById('main');
   const ic = (n, s) => V.icon(n, s);
   const svg = (p, s) => '<svg viewBox="0 0 24 24" width="' + (s || 20) + '" height="' + (s || 20) + '" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>';
-  const chevR = svg('<path d="M9 6l6 6-6 6"/>'), chevL = svg('<path d="M15 6l-6 6 6 6"/>'), tick = svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 16);
+  const chevR = svg('<path d="M9 6l6 6-6 6"/>'), chevL = svg('<path d="M15 6l-6 6 6 6"/>'), tick = svg('<path pathLength="1" d="M5 12.5l4.5 4.5L19 7.5"/>', 16);
   const NAV = [['home', 'Home', 'home'], ['learn', 'Learn', 'book'], ['setup', 'Setup', 'wallet'], ['tools', 'Tools', 'tools'], ['ask', 'Ask', 'ask']];
   const CORE = ['basics', 'charts', 'risk'];
   const P = () => store.progress;
@@ -77,7 +77,7 @@
   const lessonDone = l => !!P().done[l.id];
   const doneCount = c => c.lessons.filter(lessonDone).length;
   const guideDone = g => g.steps.filter((s, i) => P().steps[g.id + ':' + i]).length;
-  const bar = (a, b) => '<div class="bar" role="img" aria-label="' + a + ' of ' + b + '"><i style="width:' + (b ? Math.round(100 * a / b) : 0) + '%"></i></div>';
+  const bar = (a, b) => '<div class="bar" role="img" aria-label="' + a + ' of ' + b + '"><i style="transform:translateX(-' + (b ? 100 - Math.round(100 * a / b) : 100) + '%)"></i></div>';
   const srcLinks = ids => { const l = (ids || []).map(i => K.sources[i]).filter(s => s && /^https:\/\//.test(s.url)); return l.length ? '<div class="src">' + l.map(s => '<a href="' + s.url + '" target="_blank" rel="noopener">' + s.name + '</a>').join('') + '</div>' : ''; };
   const item = (href, icon, title, sub, extra) => '<a class="item" href="' + href + '"><span class="tile">' + ic(icon, 24) + '</span><span class="grow"><h3>' + title + '</h3><span class="small muted">' + sub + '</span>' + (extra || '') + '</span><span class="chev">' + chevR + '</span></a>';
   const back = (href, label) => '<a class="back" href="' + href + '">' + chevL + label + '</a>';
@@ -127,15 +127,16 @@
     return '<h1>Your trading path</h1><div class="stages">' + st + '</div>' + cta + '<h2>Three truths before you start</h2><div class="snap">' + truths + '</div><h2>Which market fits you</h2><div class="cards two">' + rows + '</div><div class="pick">' + K.markets.pick + '</div><p class="cta"><a href="#sources">See all sources</a></p>';
   }
   const learnV = () => '<h1>Learn</h1><div class="cards two">' + K.courses.map(c => item('#course-' + c.id, c.icon, c.title, c.blurb, '<span class="small num">' + doneCount(c) + ' of ' + c.lessons.length + ' done</span>' + bar(doneCount(c), c.lessons.length))).join('') + '</div>';
-  const courseV = c => back('#learn', 'Learn') + '<h1>' + c.title + '</h1><p class="muted lead">' + c.blurb + '</p><div class="list">' + c.lessons.map((l, i) => '<a href="#lesson-' + l.id + '"><span class="circ' + (lessonDone(l) ? ' done' : '') + '">' + (lessonDone(l) ? tick : i + 1) + '</span><span class="grow" style="flex:1"><h3>' + l.title + '</h3><span class="small muted">' + l.mins + ' min</span></span><span class="muted">' + chevR + '</span></a>').join('') + '</div>';
+  const courseV = c => back('#learn', 'Learn') + '<h1>' + c.title + '</h1><p class="muted lead">' + c.blurb + '</p><div class="list">' + c.lessons.map((l, i) => '<a href="#lesson-' + l.id + '"><span class="circ' + (lessonDone(l) ? ' done' + (S.pop === l.id ? ' pop' : '') : '') + '">' + (lessonDone(l) ? tick : i + 1) + '</span><span class="grow" style="flex:1"><h3>' + l.title + '</h3><span class="small muted">' + l.mins + ' min</span></span><span class="muted">' + chevR + '</span></a>').join('') + '</div>';
   const setupV = () => '<h1>Setup</h1><p class="muted lead">Step-by-step guides for the Philippines</p><div class="cards two">' + K.guides.map(g => item('#guide-' + g.id, g.icon, g.title, g.blurb, '<span class="small num">' + guideDone(g) + ' of ' + g.steps.length + ' steps done</span>' + bar(guideDone(g), g.steps.length))).join('') + '</div>';
   const toolsV = () => '<h1>Tools</h1><div class="cards two">' + T.list.map(t => item('#tool-' + t.id, t.icon, t.title, t.blurb)).join('') + '</div>';
-  const guideV = g => back('#setup', 'Setup') + '<h1>' + g.title + '</h1><p class="muted lead">' + g.blurb + '</p><div class="stack">' + g.steps.map((s, i) => '<div class="card chk"><button type="button" data-step="' + g.id + ':' + i + '" role="checkbox" aria-checked="' + !!P().steps[g.id + ':' + i] + '" aria-label="Mark step done: ' + esc(s.t) + '"><span class="circ' + (P().steps[g.id + ':' + i] ? ' done' : '') + '">' + (P().steps[g.id + ':' + i] ? tick : '') + '</span></button><div class="txt"><h3>' + s.t + '</h3><p class="small">' + s.b + '</p>' + srcLinks(s.src) + '</div></div>').join('') + '</div>';
-  function wireGuide() { main.querySelectorAll('[data-step]').forEach(b => b.addEventListener('click', () => store.toggleStep(b.dataset.step).catch(() => {}))); }
+  const guideV = g => back('#setup', 'Setup') + '<h1>' + g.title + '</h1><p class="muted lead">' + g.blurb + '</p><div class="stack">' + g.steps.map((s, i) => '<div class="card chk"><button type="button" data-step="' + g.id + ':' + i + '" role="checkbox" aria-checked="' + !!P().steps[g.id + ':' + i] + '" aria-label="Mark step done: ' + esc(s.t) + '"><span class="circ' + (P().steps[g.id + ':' + i] ? ' done' + (S.pop === g.id + ':' + i ? ' pop' : '') : '') + '">' + (P().steps[g.id + ':' + i] ? tick : '') + '</span></button><div class="txt"><h3>' + s.t + '</h3><p class="small">' + s.b + '</p>' + srcLinks(s.src) + '</div></div>').join('') + '</div>';
+  function wireGuide() { main.querySelectorAll('[data-step]').forEach(b => b.addEventListener('click', () => { S.pop = b.dataset.step; store.toggleStep(b.dataset.step).catch(() => {}); })); }
 
   function lessonV(c, i) {
     const l = c.lessons[i];
-    const cards = l.cards.map(k => '<article class="lc' + (k.v === 'quiz' ? ' solo' : '') + '">' + V.render(k) + (k.v === 'quiz' ? '' : '<div class="txt"><h2>' + k.t + '</h2><p>' + k.b + '</p>' + srcLinks(k.src) + '</div>') + '</article>').join('');
+    let j0 = 0;
+    const cards = l.cards.map(k => '<article class="lc' + (j0++ ? '' : ' act') + (k.v === 'quiz' ? ' solo' : '') + '">' + V.render(k) + (k.v === 'quiz' ? '' : '<div class="txt"><h2>' + k.t + '</h2><p>' + k.b + '</p>' + srcLinks(k.src) + '</div>') + '</article>').join('');
     return '<div class="topbar">' + back('#course-' + c.id, c.title) + '<span class="small muted">Lesson ' + (i + 1) + ' of ' + c.lessons.length + '</span></div><div class="caps" aria-hidden="true">' +
       c.lessons.map((x, j) => '<i class="' + (j === i ? 'cur' : lessonDone(x) ? 'on' : '') + '"></i>').join('') + '</div><h1>' + l.title + '</h1>' +
       '<div class="scroller" tabindex="0" role="region" aria-label="Lesson cards">' + cards + '</div><div class="pager" aria-hidden="true">' + l.cards.map(() => '<i></i>').join('') + '</div>' +
@@ -145,7 +146,7 @@
     const l = c.lessons[i], sc = main.querySelector('.scroller'), cards = [...sc.children], dots = [...main.querySelectorAll('.pager i')];
     const prev = main.querySelector('#prev'), nextB = main.querySelector('#next'), last = cards.length - 1;
     let cur = 0;
-    const paint = () => { dots.forEach((d, j) => d.classList.toggle('on', j === cur)); prev.disabled = cur === 0; nextB.textContent = cur === last ? 'Mark as done' : 'Next'; };
+    const paint = () => { cards.forEach((x, j) => x.classList.toggle('act', j === cur)); dots.forEach((d, j) => d.classList.toggle('on', j === cur)); prev.disabled = cur === 0; nextB.textContent = cur === last ? 'Mark as done' : 'Next'; };
     const go = j => {
       cur = Math.max(0, Math.min(last, j)); S.lock = Date.now() + 500; paint();
       sc.scrollTo({ left: cards[cur].offsetLeft, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
@@ -155,7 +156,7 @@
     prev.addEventListener('click', () => go(cur - 1));
     nextB.addEventListener('click', () => {
       if (cur < last) return go(cur + 1);
-      store.markLesson(l.id).catch(() => {}); // not awaited: navigate at once, the write finishes in the background
+      S.pop = l.id; store.markLesson(l.id).catch(() => {}); // not awaited: navigate at once, the write finishes in the background
       location.hash = i + 1 < c.lessons.length ? '#lesson-' + c.lessons[i + 1].id : '#course-' + c.id;
     });
     paint();
@@ -166,9 +167,16 @@
     const link = (n, cls) => '<a href="#' + n[0] + '"' + (active === n[0] ? ' aria-current="page"' : '') + '>' + ic(n[2], 24) + '<span>' + n[1] + '</span></a>';
     document.getElementById('side-nav').innerHTML = NAV.map(link).join('');
     document.getElementById('tab-nav').innerHTML = NAV.map(link).join('');
+    if (S.nav !== null && S.nav !== active) document.querySelectorAll('[aria-current=page] svg').forEach(v => v.classList.add('pop'));
+    S.nav = active;
     document.getElementById('side-courses').innerHTML = active === 'learn' ? '<div class="sidec"><p>Courses</p>' + K.courses.map(c => '<a href="#course-' + c.id + '"' + (c.id === courseId ? ' aria-current="true"' : '') + '><span>' + c.title + '</span><span class="num">' + doneCount(c) + '/' + c.lessons.length + '</span></a>').join('') + '</div>' : '';
   }
 
+  // mark the page's blocks (and the children of lists/grids) as entrance units, each delayed a little more (capped)
+  function stagger() {
+    let n = 0;
+    [...main.children].forEach(c => (c.matches('.cards,.list,.stages,.stack,.snap') ? [...c.children] : [c]).forEach(u => { u.classList.add('u'); u.style.setProperty('--i', Math.min(n++, 8)); }));
+  }
   let routeKey = null;
   function render() {
     const name = (location.hash || '#home').slice(1), r = resolve(name);
@@ -179,11 +187,16 @@
     if (!r.host) T.cleanup(S.toolHost);
     // tool and ask hosts keep their own state (journal form, answers): draw them once per route
     if ((r.host || r.keep) && !changed) return;
+    if (changed) S.t = Date.now();
+    const anim = Date.now() - S.t < 700; // route change (and the quick redraw when storage loads) rises in; a later store redraw stays still
+    main.classList.toggle('enter', anim);
     const focusStep = !changed && document.activeElement && document.activeElement.dataset.step;
     main.innerHTML = r.html || '';
     if (r.host === 'ask') { main.innerHTML = '<h1>Ask</h1>'; main.append(S.toolHost); T.renderAsk(S.toolHost); }
     else if (r.host) { const h = document.createElement('h1'); h.textContent = r.title; main.append(h, S.toolHost); T.render(r.host, S.toolHost); }
     if (r.after) r.after();
+    if (anim) stagger();
+    S.pop = null;
     V.mount(main);
     Object.keys(S.fields).forEach(id => { const el = document.getElementById(id); if (el && 'value' in el && el.value !== S.fields[id]) { el.value = S.fields[id]; el.dispatchEvent(new Event('input', { bubbles: true })); } });
     if (focusStep) { const f = main.querySelector('[data-step="' + focusStep + '"]'); if (f) f.focus(); }

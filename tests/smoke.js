@@ -25,7 +25,7 @@ const shot = ['lesson-' + K.courses.find(c => c.id === 'risk').lessons.find(l =>
         });
         if (bad.length) errs.push(tag + ' ' + r + ': ' + bad.join('; '));
       }
-      if (shot.includes(r)) await p.screenshot({ path: path.resolve(__dirname, '../shots/' + r + '-' + w + '-' + scheme + '.png'), fullPage: true });
+      if (shot.includes(r)) await p.screenshot({ path: path.resolve(__dirname, '../shots/' + r + '-' + w + '-' + scheme + '.png'), fullPage: true, animations: 'disabled' });
     }
     const L = K.courses[0].lessons;
     await p.goto(base + '#lesson-' + L[0].id); await p.reload();
@@ -47,6 +47,17 @@ const shot = ['lesson-' + K.courses.find(c => c.id === 'risk').lessons.find(l =>
     await p.goto(base + '#tool-risk'); await p.reload();
     await p.evaluate(() => { location.hash = '#ask'; }); await p.waitForSelector('#ask-q');
     await p.fill('#ask-q', 'hello'); await p.waitForTimeout(100);
+    await ctx.close();
+  }
+  // motion: runs by default, and is fully off under prefers-reduced-motion
+  for (const rm of ['no-preference', 'reduce']) {
+    const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: rm, deviceScaleFactor: 1 }), p = await ctx.newPage();
+    p.on('pageerror', e => errs.push('motion pageerror: ' + e));
+    await p.goto(base + '#learn'); await p.reload();
+    const n = await p.evaluate(() => document.getAnimations().length);
+    if ((rm === 'reduce') !== (n === 0)) errs.push('motion ' + rm + ': ' + n + ' animations running');
+    await p.goto(base + '#tool-loan'); await p.reload(); await p.fill('#tool-loan-amount', '80000'); await p.waitForTimeout(400);
+    if (!(await p.locator('.tool-out').innerText()).includes('80,000')) errs.push('motion ' + rm + ': number tween did not settle');
     await ctx.close();
   }
   // failing account write shows a notice

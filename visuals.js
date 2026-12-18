@@ -27,6 +27,35 @@
   };
   const icon = (name, size = 24) => '<svg viewBox="0 0 24 24" width="' + size + '" height="' + size + '" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[name] || '') + '</svg>';
 
+  // motion helpers: transform/opacity only, every one a no-op under prefers-reduced-motion
+  const calm = () => typeof matchMedia === 'undefined' || matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const NUM = /\d[\d,]*(?:\.\d+)?/g;
+  const fx = {
+    calm,
+    in(el) { if (!calm() && el && el.animate) el.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.2,.8,.2,1)' }); },
+    out(el, done) {
+      if (calm() || !el.animate) return done();
+      let f = 0; const fin = () => { if (!f) { f = 1; done(); } };
+      el.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateX(24px)' }], { duration: 180, easing: 'ease-in', fill: 'forwards' }).onfinish = fin; setTimeout(fin, 300);
+    },
+    // tween every number in el from the ones in oldText (el's text before it was rewritten); needs the same count of numbers
+    count(el, oldText) {
+      if (!el) return;
+      const id = el._fx = (el._fx || 0) + 1; el.removeAttribute('aria-busy');
+      const nodes = [], w = document.createTreeWalker(el, 4); while (w.nextNode()) nodes.push(w.currentNode);
+      const fin = nodes.map(n => n.data), a = (oldText || '').match(NUM) || [], b = fin.join('').match(NUM) || [];
+      if (calm() || !b.length || a.length !== b.length || a.every((x, i) => x === b[i])) return;
+      const t0 = performance.now(); el.setAttribute('aria-busy', 'true'); // keeps screen readers quiet until the final value
+      const step = now => {
+        if (el._fx !== id) return;
+        const k = Math.min(1, (now - t0) / 280), e = 1 - Math.pow(1 - k, 3); let j = 0;
+        nodes.forEach((n, i) => { n.data = k >= 1 ? fin[i] : fin[i].replace(NUM, () => { const x = j++, f = (b[x].split('.')[1] || '').length, v = parseFloat(a[x].replace(/,/g, '')) + (parseFloat(b[x].replace(/,/g, '')) - parseFloat(a[x].replace(/,/g, ''))) * e; return v.toLocaleString('en-US', { minimumFractionDigits: f, maximumFractionDigits: f, useGrouping: b[x].includes(',') }); }); });
+        if (k < 1) requestAnimationFrame(step); else el.removeAttribute('aria-busy');
+      };
+      requestAnimationFrame(step);
+    }
+  };
+
   const P = n => '₱' + Number(n).toLocaleString('en-PH', { maximumFractionDigits: 2 });
   const PP = n => '₱' + Number(n).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const S = n => (n < 0 ? '−' : '+') + P(Math.abs(n));
@@ -197,11 +226,11 @@
         viz.querySelectorAll('[data-pane]').forEach(p => { p.hidden = p.dataset.pane !== b.dataset.seg; });
       } else if (b.dataset.cd !== undefined) {
         viz.querySelectorAll('[data-cd]').forEach(x => x.setAttribute('aria-pressed', x === b));
-        viz.querySelector('.info').innerHTML = candleInfo(+b.dataset.cd);
+        const inf = viz.querySelector('.info'); inf.innerHTML = candleInfo(+b.dataset.cd); fx.in(inf);
       } else if (b.dataset.qo !== undefined) {
         const ok = +b.dataset.qo === +viz.dataset.a;
         viz.querySelectorAll('[data-qo]').forEach(x => x.classList.remove('right', 'wrong'));
-        b.classList.add(ok ? 'right' : 'wrong');
+        void b.offsetWidth; b.classList.add(ok ? 'right' : 'wrong'); // reflow so a repeat tap replays the pop or shake
         const r = viz.querySelector('.qres'), p = r.querySelector('.pill');
         r.hidden = false; p.textContent = ok ? 'Correct' : 'Not quite'; p.className = 'pill ' + (ok ? 'badge-up' : 'badge-down');
       }
@@ -210,12 +239,12 @@
       const viz = e.target.closest('.viz'); if (!viz || !e.target.dataset.k) return;
       const k = keyOf(viz), v = readers[k](viz);
       if (readouts[k]) readouts[k](viz, v);
-      viz.querySelector('.out').innerHTML = OUT[k](v);
+      const out = viz.querySelector('.out'), old = out.textContent; out.innerHTML = OUT[k](v); fx.count(out, old);
     });
   }
 
   window.KitaVisuals = {
-    ICONS, icon, mount,
+    ICONS, icon, mount, fx,
     render: card => (card && R[card.v]) ? R[card.v](card) : '<div class="viz viz-unknown"><div class="artbox" style="--tone:var(--ink2)">' + icon('chart', 64) + '</div></div>'
   };
 })();

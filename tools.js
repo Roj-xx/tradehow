@@ -50,7 +50,8 @@
   const store = () => window.KitaStore || mem;
   const field = (tool, id, label, val, extra) => '<div class="stack" style="gap:4px"><label for="tool-' + tool + '-' + id + '">' + label + '</label><input id="tool-' + tool + '-' + id + '" value="' + esc(val) + '" ' + (extra || '') + ' inputmode="decimal"></div>';
   const num = (el, id, tool) => { const v = el.querySelector('#tool-' + tool + '-' + id).value.replace(/[,\u20B1\s]/g, ''); return v === '' ? NaN : Number(v); };
-  const live = (el, fn) => { el.addEventListener('input', fn, { signal: el._tAb.signal }); fn(); };
+  const fx = () => window.KitaVisuals.fx;
+  const live = (el, fn) => { const o = el.querySelector('.tool-out'), run = () => { const old = o.textContent; fn(); fx().count(o, old); }; el.addEventListener('input', run, { signal: el._tAb.signal }); fn(); };
   const shell = (el, title, body, out) => { el.innerHTML = '<div class="stack"><div class="card stack">' + body + '</div><div class="card stack tool-out" aria-live="polite">' + out + '</div></div>'; return el.querySelector('.tool-out'); };
   const big = (t, c) => '<p class="tool-big num"' + (c ? ' style="color:' + c + '"' : '') + '>' + t + '</p>';
 
@@ -108,13 +109,14 @@
         $('ok').textContent = '';
         try { await store().addTrade({ id, date: $('date').value, market: $('market').value.trim(), mode, pl, risk, followed: $('followed').checked, note: $('note').value.trim(), createdAt: Date.now() }); } catch (x) { return; } // failed: keep the fields so the owner can tap Add again
         ['pl', 'risk', 'note'].forEach(k => { $(k).value = ''; $(k).dispatchEvent(new Event('input', { bubbles: true })); });
-        $('ok').textContent = 'Added';
+        $('ok').textContent = 'Added'; fx().in($('ok'));
       });
       const mk = (tag, cls, txt) => { const n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; };
+      const seen = new Set(); let first = true;
       const draw = () => {
         const s = store(), tr = s.trades, where = { account: 'Saved to your Claude account, on all your devices', device: 'Saved on this device only' }[s.mode] || "Not saved \u2014 this view can't store data";
         $('where').textContent = where;
-        const box = $('stats'); box.replaceChildren(mk('h2', '', 'Your numbers'));
+        const box = $('stats'), oldStats = box.textContent; box.replaceChildren(mk('h2', '', 'Your numbers'));
         for (const m of ['practice', 'real']) {
           const t = stats(tr.filter(x => x.mode === m)), row = mk('div', 'stack');
           row.style.gap = '4px'; row.append(mk('h3', '', m === 'practice' ? 'Practice' : 'Real'));
@@ -122,6 +124,7 @@
           if (t.count) { const p = mk('p', 'small num', 'Average per trade ' + peso(t.expectancy) + ' \u00B7 rules followed ' + Math.round(t.followedRate * 100) + '%'); p.style.color = sgn(t.expectancy); row.append(p); }
           box.append(row);
         }
+        fx().count(box, oldStats);
         const L = $('list'); L.replaceChildren(mk('h2', '', 'Your trades'));
         if (!tr.length) L.append(mk('p', 'muted', 'Nothing here yet. Add your first trade above.'));
         [...tr].sort((a, b) => (b.date.localeCompare(a.date)) || (b.createdAt - a.createdAt)).forEach(t => {
@@ -131,11 +134,14 @@
           res.style.color = sgn(t.pl); res.style.fontWeight = 600;
           info.append(head, res, mk('p', 'small muted', (t.followed ? 'Followed rules' : 'Broke rules') + (t.note ? ' \u00B7 ' + t.note : '')));
           del.setAttribute('aria-label', 'Delete trade from ' + t.date); del.addEventListener('click', () => {
-            if (del._arm) { clearTimeout(del._arm); s.removeTrade(t.id).catch(() => {}); return; }
+            if (del._arm) { clearTimeout(del._arm); if (!del._gone) { del._gone = 1; fx().out(row, () => s.removeTrade(t.id).catch(() => {})); } return; }
             del.textContent = 'Tap again to delete'; del._arm = setTimeout(() => { del._arm = null; del.textContent = 'Delete'; }, 3000);
           });
           row.append(info, del); L.append(row);
+          if (!first && !seen.has(t.id)) fx().in(row);
+          seen.add(t.id);
         });
+        first = false;
       };
       draw();
       const un = S.subscribe(draw);

@@ -45,18 +45,21 @@
       L('basics-price', 'Why prices move', 2, [
         art('scale', 'blue', 'Buyers vs sellers', 'More people wanting to buy than sell pushes price up; more sellers push it down. A chart is a record of that tug-of-war.'),
         art('alert', 'orange', 'News moves prices fast', 'Interest rates, hacks, new laws or one viral post can change how many people want to buy or sell, sometimes in seconds.'),
-        art('brain', 'gray', 'Nobody knows the next move', 'Not analysts, not "gurus", not apps. Good traders don’t predict; they look for trades where the possible win is bigger than the possible loss.')
+        art('brain', 'gray', 'Nobody knows the next move', 'Not analysts, not "gurus", not apps. Good traders don’t predict; they look for trades where the possible win is bigger than the possible loss.'),
+        quiz('What do good traders focus on?', ['Predicting every move', 'Winning bigger than they lose', 'Following social media tips'], 1, 'Nobody predicts reliably. Good traders aim for wins bigger than losses.')
       ]),
       L('basics-fees', 'Fees and the spread', 2, [
         c('spread', 'Every trade costs something', 'Apps show a buy price and a slightly lower sell price. The gap is the spread, so every trade starts a little in the red.'),
         stat('₱500', 'Small fees add up', 'Trading ₱5,000 twenty times a month at 0.5% per trade costs ₱500 a month before you earn a peso.'),
-        art('check', 'green', 'Fewer, better trades', 'Overtrading is a classic beginner mistake. Every trade must beat its costs first.')
+        art('check', 'green', 'Fewer, better trades', 'Overtrading is a classic beginner mistake. Every trade must beat its costs first.'),
+        quiz('You pay 0.5% on every buy and every sell. A round trip costs about…', ['0.5%', '1%', 'Nothing if you profit'], 1, 'Buying and selling each cost 0.5%, so you start about 1% down. Fees apply even on winning trades.')
       ]),
       L('basics-leverage', 'Leverage: the trap', 3, [
         art('fire', 'red', 'Trading with borrowed power', 'With 10× leverage, ₱1,000 controls ₱10,000. Wins are 10× bigger. So are losses.'),
         c('leverage', 'How far until you’re wiped out?', 'At 10×, a 10% move against you wipes out your money. At 100×, just 1%. Slide to see.'),
         stat('74–89%', 'Leverage is where most lose', 'That share of regular traders’ CFD accounts lost money in EU regulators’ data.', ['esma']),
-        art('shield', 'green', 'Our rule: no leverage', 'While learning, trade "spot" only: you buy the real thing with your own money, so the most you can lose is what you put in.')
+        art('shield', 'green', 'Our rule: no leverage', 'While learning, trade "spot" only: you buy the real thing with your own money, so the most you can lose is what you put in.'),
+        quiz('With 10× leverage, about how far must price fall against you to wipe out your money?', ['1%', '10%', '50%'], 1, 'At 10×, a 10% drop erases your whole stake. At 100×, 1% does.')
       ])
     ] },
     { id: 'charts', title: 'Charts 101', icon: 'chart', blurb: 'Read candles, trends and key price levels.', lessons: [
@@ -74,7 +77,8 @@
       L('charts-sr', 'Support and resistance', 3, [
         c('sr', 'Floors and ceilings', 'Support is a price where buyers keep stepping in. Resistance is where sellers keep showing up.'),
         art('users', 'blue', 'Why they work', 'Many traders watch the same levels, so their orders bunch up there. The more times a level holds, the more people notice it.'),
-        art('alert', 'orange', 'Levels break', 'When price closes clearly above resistance, that old ceiling often becomes a new floor. No level holds forever.')
+        art('alert', 'orange', 'Levels break', 'When price closes clearly above resistance, that old ceiling often becomes a new floor. No level holds forever.'),
+        quiz('Price closes clearly above a resistance level. What often happens to that level?', ['It disappears', 'It can become support', 'Nothing, ever'], 1, 'A broken ceiling often turns into a new floor, but no level is guaranteed.')
       ]),
       L('charts-time', 'Timeframes', 2, [
         c('timeframe', 'Same market, different zoom', 'A 1-hour chart looks messy. A weekly chart shows the big direction. Switch between them.'),
@@ -94,11 +98,13 @@
       L('risk-scoreboard', 'The real scoreboard', 3, [
         c('scoreboard', 'Win rate isn’t the score', 'What matters is how much you make when right versus lose when wrong. Move the sliders.'),
         c('twotraders', 'Two traders', 'A wins only 4 of 10 but wins big and loses small. B wins 9 of 10 but one big loss wipes it all out.'),
-        art('scale', 'green', 'Aim for wins bigger than losses', 'Risk ₱1 to make ₱2 and you can be wrong 6 times out of 10 and still come out ahead.')
+        art('scale', 'green', 'Aim for wins bigger than losses', 'Risk ₱1 to make ₱2 and you can be wrong 6 times out of 10 and still come out ahead.'),
+        quiz('You risk ₱100 to make ₱200 per trade and win 4 of 10. Result?', ['Down ₱200', 'Even', 'Up ₱200'], 2, '4 wins × ₱200 = ₱800. 6 losses × ₱100 = ₱600. Net +₱200 before fees.')
       ]),
       L('risk-onepct', 'The 1% rule', 3, [
         c('onepct', 'Risk 1% per trade', 'With ₱5,000, the most you lose on one trade is ₱50. Slide to change your amount.'),
-        stat('90% vs 35%', 'Losing streaks happen', 'After 10 losses in a row, risking 1% per trade leaves about 90% of your money. Risking 10% leaves about 35%.')
+        stat('90% vs 35%', 'Losing streaks happen', 'After 10 losses in a row, risking 1% per trade leaves about 90% of your money. Risking 10% leaves about 35%.'),
+        quiz('You have ₱10,000 and risk 1% per trade. Most you lose on one trade?', ['₱10', '₱100', '₱1,000'], 1, '1% of ₱10,000 is ₱100.')
       ]),
       L('risk-stop', 'Stop-loss', 3, [
         art('shield', 'blue', 'Decide where you’re wrong first', 'A stop-loss is an order that sells automatically at a price you pick, so one bad trade can’t keep growing.'),
@@ -108,77 +114,168 @@
       ]),
       L('risk-recovery', 'Why big losses are hard to undo', 2, [
         c('recovery', 'Losses and comebacks aren’t equal', 'Lose 50% and you need +100% just to get back to where you started.'),
-        art('shield', 'green', 'Protecting money is the job', 'Professionals think first about what they could lose. Profit is what’s left after you survive.')
+        art('shield', 'green', 'Protecting money is the job', 'Professionals think first about what they could lose. Profit is what’s left after you survive.'),
+        quiz('Your money drops 50%. What gain gets you back to even?', ['+50%', '+75%', '+100%'], 2, 'Half of ₱1,000 is ₱500. To get back to ₱1,000 it must double: +100%.')
       ]),
       L('risk-loans', 'Never trade borrowed money', 2, [
         c('loan', 'What a loan really does', 'A loan adds a bill you must pay whether you win or lose. Try the numbers.'),
-        art('wallet', 'orange', 'The rule everyone repeats', 'Only trade money you can afford to lose. For a student that means spare savings — not tuition, rent, allowance you need, or loans.')
+        art('wallet', 'orange', 'The rule everyone repeats', 'Only trade money you can afford to lose. For a student that means spare savings — not tuition, rent, allowance you need, or loans.'),
+        quiz('Which money is okay to trade with?', ['A loan from a friend', 'Spare savings you can afford to lose', 'This month’s tuition'], 1, 'Only money you can lose without hurting your life. Loans and needed money never qualify.')
+      ])
+    ] },
+    { id: 'words', title: 'Words to know', icon: 'ask', blurb: 'Plain meanings for the jargon you will see in every app.', lessons: [
+      L('words-price', 'Price words', 3, [
+        art('coin', 'blue', 'Bid and ask', 'Bid is the highest price buyers offer. Ask is the lowest price sellers want. You buy at the ask and sell at the bid, so you always lose a little at first.'),
+        c('spread', 'Spread', 'The gap between bid and ask. Wider spread means a higher cost to get in and out. Small, busy markets usually have wider spreads.'),
+        art('fire', 'orange', 'Volatility', 'How much and how fast a price moves. High volatility means bigger possible wins and losses, quickly. Crypto is usually more volatile than a savings account.'),
+        art('users', 'gray', 'Liquidity', 'How easily you can sell without moving the price. Popular coins are liquid. Small obscure coins may have few buyers, so you get stuck.'),
+        quiz('Which describes a market that is hard to sell in?', ['High liquidity', 'Low liquidity', 'Tight spread'], 1, 'Low liquidity means few buyers, so selling can be slow or force a poor price.')
+      ]),
+      L('words-direction', 'Direction words', 2, [
+        art('chart', 'green', 'Bullish and bearish', 'Bullish means you expect prices to rise. Bearish means you expect them to fall. These are opinions about the future, not facts.'),
+        art('flag', 'blue', 'Long and short', 'Going long means buying to profit from a rise. Going short means betting on a fall, usually with borrowed money. As a beginner, stay long on spot only.'),
+        quiz('A trader is bearish. What do they expect?', ['Price will rise', 'Price will fall', 'Price will stay flat'], 1, 'Bearish means expecting lower prices.')
+      ]),
+      L('words-orders', 'Order words', 4, [
+        art('check', 'blue', 'Market order', 'Buys or sells right now at the best available price. It is fast, but you may get a slightly worse price than you saw.'),
+        art('flag', 'green', 'Limit order', 'Buys or sells only at your price or better. You control the price, but it may never fill if the market does not reach it.'),
+        art('shield', 'red', 'Stop-loss and take-profit', 'A stop-loss sells to cap a loss. A take-profit sells when your target is hit. Together they fix your plan before emotions get involved.'),
+        art('clock', 'orange', 'Slippage', 'When your order fills at a different price than expected, usually in fast or thin markets. A limit order avoids it, but may not fill.'),
+        quiz('You want to buy only if price drops to ₱90. Which order?', ['Market order', 'Limit order at ₱90', 'Take-profit'], 1, 'A limit order waits for your price. A market order buys immediately at whatever is available.')
+      ])
+    ] },
+    { id: 'first', title: 'Your first trades', icon: 'flag', blurb: 'From practice trade to rules, journal and bad weeks.', lessons: [
+      L('first-practice', 'Your first practice trade', 4, [
+        art('chart', 'blue', 'Step 1: pick one market', 'Choose one big coin, like Bitcoin, on a paper trading account. Watching one market teaches more than jumping between ten.'),
+        art('flag', 'green', 'Step 2: write the plan first', 'Before buying, write three prices: entry, stop-loss and target. Example: buy ₱100, stop ₱95, target ₱110. That risks ₱5 to try for ₱10.'),
+        art('scale', 'orange', 'Step 3: size it', 'Use the risk calculator so a stop-out costs about 1% of your pretend money. Then place the buy and the stop together.'),
+        art('receipt', 'gray', 'Step 4: leave it and log it', 'Let the stop or target do its job. Afterwards, record the result and whether you followed your plan. Do this 30 times.'),
+        quiz('Your plan says buy ₱100, stop ₱95, target ₱110. The reward-to-risk ratio?', ['1 to 1', '2 to 1', '1 to 2'], 1, 'Risk ₱5 to gain ₱10: you can win twice what you risk.')
+      ]),
+      L('first-plan', 'Your one-page trading plan', 3, [
+        art('book', 'blue', 'Rules beat feelings', 'A plan is a few written rules you follow even when you are scared or excited. Write it once, on a calm day.'),
+        art('check', 'green', 'What to write down', 'Which market. When you buy. Where your stop goes. How much you risk (1%). When you stop for the day. What you will never do (loans, leverage).'),
+        art('shield', 'orange', 'Change it only on weekends', 'Edit rules after reviewing your journal, not in the middle of a losing trade. Mid-trade changes are usually emotions.'),
+        quiz('When is the best time to change your trading rules?', ['Right after a loss', 'During a trade', 'After reviewing your journal, when calm'], 2, 'Rules changed in the heat of the moment tend to be emotional, not smart.')
+      ]),
+      L('first-journal', 'Reading your journal numbers', 3, [
+        art('receipt', 'blue', 'Win rate', 'Wins divided by trades. 12 wins in 30 trades is 40%. On its own it says little. It only matters with how big wins and losses are.'),
+        art('scale', 'green', 'Average per trade', 'Total profit divided by trades. If it is positive after 30 or more trades, your rules may have an edge. If negative, change something before real money.'),
+        art('check', 'orange', 'Rule-following', 'If you followed your rules only 5 of 10 times, the results tell you little about the plan. Fix discipline first, then judge the plan.'),
+        quiz('After 30 trades your average per trade is −₱12. What next?', ['Add real money', 'Review and fix the plan before real money', 'Trade bigger to catch up'], 1, 'A negative average means the rules are not working yet. Real money would just lose.')
+      ]),
+      L('first-streak', 'After a losing streak', 3, [
+        art('brain', 'red', 'Streaks are normal', 'Even a decent plan can lose five in a row. This is why risk is 1% per trade: five losses cost about 5%, not your whole account.'),
+        art('clock', 'gray', 'Step away first', 'Stop for the day, or a few days. Fear and anger make bad trades. Nothing is lost by waiting.'),
+        art('book', 'green', 'Then review, don’t chase', 'Read your journal: did you follow your rules? If yes, it may be variance. If no, fix that. Never trade bigger to win it back.'),
+        quiz('You lost 4 trades in a row following your rules. Best response?', ['Double your size', 'Pause and review the journal', 'Switch strategy every trade'], 1, 'Pause and check whether you broke the rules. Chasing makes streaks worse.')
       ])
     ] },
     { id: 'crypto', title: 'Crypto in the Philippines', icon: 'coin', blurb: 'How crypto works and where it’s legal to trade it.', lessons: [
       L('crypto-what', 'What crypto is', 2, [
         art('coin', 'orange', 'Digital money, no bank in the middle', 'Coins like Bitcoin live on blockchains: public records kept by thousands of computers.'),
         art('coin', 'blue', 'The main kinds', 'Bitcoin (BTC) is the original. Ethereum (ETH) runs apps. Stablecoins like USDT aim to stay at $1. Thousands of small coins exist, and most fail.'),
-        stat('24/7', 'It never closes', 'Crypto trades all day, every day. Prices can swing 10% while you sleep.')
+        stat('24/7', 'It never closes', 'Crypto trades all day, every day. Prices can swing 10% while you sleep.'),
+        quiz('Which is true about crypto markets?', ['They close at night', 'They trade all day, every day', 'They close on weekends'], 1, 'There is no closing bell, so prices can move while you sleep.')
       ]),
       L('crypto-exchange', 'Exchange vs wallet', 3, [
         art('phone', 'blue', 'An exchange is where you buy', 'Apps like GCrypto in GCash, PDAX, Maya and Coins.ph let you buy crypto with pesos. They hold the coins for you.', ['vasp-list']),
         art('key', 'orange', 'A wallet is where you hold it yourself', 'A self-custody wallet gives you a 12–24 word recovery phrase. Whoever has those words owns the coins.'),
-        art('lock', 'gray', 'Not your keys, not your coins', 'If an exchange freezes or fails, coins kept there can get stuck. Small learning amounts are fine on a licensed app.')
+        art('lock', 'gray', 'Not your keys, not your coins', 'If an exchange freezes or fails, coins kept there can get stuck. Small learning amounts are fine on a licensed app.'),
+        quiz('Someone gets your recovery phrase. What can they do?', ['Nothing', 'Take your coins', 'Only look at your balance'], 1, 'Whoever has the words controls the wallet. Never share them.')
       ]),
       L('crypto-spot', 'Spot vs futures', 2, [
         art('coin', 'green', 'Spot: you own the coin', 'Pay ₱1,000, get a bit less than ₱1,000 of Bitcoin after the spread. If it drops 20% you have about ₱800. Nothing forces you to sell, but there’s no promise it comes back.'),
-        art('fire', 'red', 'Futures: bets with leverage', 'Futures let you bet up or down with borrowed money. A small move can wipe you out automatically ("liquidation"). Skip them while learning.')
+        art('fire', 'red', 'Futures: bets with leverage', 'Futures let you bet up or down with borrowed money. A small move can wipe you out automatically ("liquidation"). Skip them while learning.'),
+        quiz('What is “liquidation”?', ['A fee for selling', 'Your leveraged position is closed automatically after losses', 'Turning coins into pesos'], 1, 'With leverage, the platform closes your position when losses eat your deposit.')
+      ]),
+      L('crypto-stable', 'Stablecoins', 2, [
+        art('coin', 'green', 'Aim for a steady price', 'Stablecoins like USDT and USDC try to track one US dollar. People use them to park money between trades.'),
+        art('alert', 'orange', 'Stable is not safe', 'A stablecoin can lose its peg or its issuer can fail. Also, the dollar-peso rate still changes, so your peso value moves.'),
+        quiz('Why can a stablecoin still cost you pesos?', ['The peso-dollar rate changes', 'Stablecoins have no fees', 'They are always insured'], 0, 'Even a perfect $1 coin is worth more or fewer pesos as the exchange rate moves.')
+      ]),
+      L('crypto-dca', 'Buying slowly vs trading', 3, [
+        art('clock', 'blue', 'Dollar-cost averaging', 'Buy the same small peso amount on a schedule, like ₱200 every payday, whatever the price. It avoids guessing the perfect moment.'),
+        art('alert', 'orange', 'Not a safety net', 'Buying slowly does not stop a falling price. It can still lose money. It only spreads out your entry points.'),
+        art('scale', 'gray', 'Different jobs', 'Trading tries to profit from price swings, with active decisions and stops. Slow buying is a long-term habit with fewer decisions and lower fees.'),
+        quiz('You buy ₱200 of a coin every month. What does that spread?', ['Your entry prices', 'Your risk to zero', 'Your taxes'], 0, 'It spreads when you buy, not whether the coin can fall.')
       ]),
       L('crypto-legal', 'What’s legal in the Philippines', 3, [
         art('bank', 'blue', 'Use a BSP-registered app', 'The Bangko Sentral licenses crypto exchanges (VASPs). PDAX (which powers GCrypto in GCash), Maya and Coins.ph are on its list. Check the BSP list and SEC advisories before you sign up.', ['vasp-list', 'bsp', 'sec-ph']),
         art('alert', 'red', 'Offshore exchanges are being blocked', 'Since July 2025 the SEC requires crypto platforms to register. It named OKX, Bybit, KuCoin, MEXC, Bitget, Kraken and others as unregistered, and telcos blocked some.', ['sec-casp', 'sec-flag10', 'telco-block']),
-        art('shield', 'orange', 'Why it matters to you', 'If an unregistered platform freezes your money, no Philippine regulator can help you get it back.', ['bsp-warning'])
+        art('shield', 'orange', 'Why it matters to you', 'If an unregistered platform freezes your money, no Philippine regulator can help you get it back.', ['bsp-warning']),
+        quiz('Before signing up to a crypto app, what should you check?', ['Its ads on social media', 'The BSP list and SEC advisories', 'How many friends use it'], 1, 'Official lists and advisories are the checks that matter. They change, so look every time.')
       ])
     ] },
     { id: 'forex', title: 'Forex in the Philippines', icon: 'globe', blurb: 'How currency trading works, and the legal problem here.', lessons: [
       L('forex-what', 'What forex is', 3, [
         c('pair', 'Currencies trade in pairs', 'EUR/USD at 1.0800 means 1 euro costs 1.08 US dollars. You’re betting one currency gets stronger than the other.'),
         art('globe', 'blue', 'The biggest market in the world', 'Trillions of dollars change hands every day, mostly banks and funds. Regular traders are a tiny slice.', ['babypips']),
-        art('chart', 'gray', 'Pips', 'A pip is a tiny price step, usually 0.0001. EUR/USD moving from 1.0800 to 1.0850 is a 50-pip move.')
+        art('chart', 'gray', 'Pips', 'A pip is a tiny price step, usually 0.0001. EUR/USD moving from 1.0800 to 1.0850 is a 50-pip move.'),
+        quiz('EUR/USD moves from 1.0800 to 1.0830. How many pips?', ['3', '30', '300'], 1, 'One pip is 0.0001. A move of 0.0030 is 30 pips.')
       ]),
       L('forex-hours', 'When forex moves (PH time)', 2, [
         c('sessions', 'It runs Monday morning to Saturday morning', 'In Philippine time, forex opens around 5–6am Monday and closes around 5–6am Saturday.'),
-        art('clock', 'orange', 'The busiest hours', 'When London and New York overlap: roughly 8pm to 1am Philippine time, shifting an hour when those countries change their clocks.')
+        art('clock', 'orange', 'The busiest hours', 'When London and New York overlap: roughly 8pm to 1am Philippine time, shifting an hour when those countries change their clocks.'),
+        quiz('In Philippine time, when is forex busiest?', ['Early morning', 'Late evening, when London and New York overlap', 'Weekends'], 1, 'The overlap is roughly 8pm to 1am. Weekends are closed.')
       ]),
       L('forex-legal', 'The legal problem in the Philippines', 3, [
         art('alert', 'red', 'The SEC calls it illegal', 'The SEC has warned for years that forex trading through unregistered brokers is illegal here. In 2026 it named Exness and HFM.', ['sec-forex-2018', 'sec-forex-2026']),
         art('lock', 'orange', 'What that means for you', 'A licence from another country doesn’t count here. If an unregistered broker keeps your money, you may never get it back.', ['sec-forex-2026']),
-        art('book', 'green', 'Our advice', 'Learn forex ideas and practise with fake money for free, but don’t send real money to a forex broker from the Philippines.')
+        art('book', 'green', 'Our advice', 'Learn forex ideas and practise with fake money for free, but don’t send real money to a forex broker from the Philippines.'),
+        quiz('Your broker has a foreign licence. Is that enough in the Philippines?', ['Yes, any licence works', 'No, check the SEC first', 'Yes, if it has good reviews'], 1, 'A foreign licence doesn’t replace Philippine registration.')
       ])
     ] },
     { id: 'nfts', title: 'NFTs', icon: 'image', blurb: 'What they are and why beginners should skip them.', lessons: [
       L('nfts-what', 'What an NFT is', 2, [
         art('image', 'blue', 'A receipt on a blockchain', 'An NFT is a token that points to a digital item, like an image or a game character. Owning it rarely means owning the image or its rights. It’s worth only what the next buyer will pay.'),
-        art('users', 'gray', 'Hard to sell', 'Each NFT is unique, so there may be nobody willing to buy yours at any price.')
+        art('users', 'gray', 'Hard to sell', 'Each NFT is unique, so there may be nobody willing to buy yours at any price.'),
+        quiz('Why can an NFT be hard to sell?', ['Fees are always huge', 'Each one is unique, so buyers may not exist', 'The law bans selling'], 1, 'Unique items have thin demand, so there may be no buyer.')
       ]),
       L('nfts-axie', 'What happened with Axie', 3, [
         stat('−99%', 'A token that collapsed', 'SLP, Axie Infinity’s reward token, lost over 99% of its peak value.', ['axie']),
         art('alert', 'red', 'The Philippines felt it most', 'Many Filipinos earned from Axie during the pandemic. When prices crashed in 2022, that income vanished, and a $600M+ hack froze withdrawals.', ['axie', 'ronin']),
-        art('shield', 'green', 'Should you trade NFTs?', 'Not as a beginner. Many collections lost almost all their value, and they’re hard to sell. Learn on markets that are easier to exit.', ['axie'])
+        art('shield', 'green', 'Should you trade NFTs?', 'Not as a beginner. Many collections lost almost all their value, and they’re hard to sell. Learn on markets that are easier to exit.', ['axie']),
+        quiz('Why did Axie income disappear for many Filipinos?', ['The game was banned', 'The token lost over 99% of its value', 'Players got bored'], 1, 'The reward token collapsed in value, and income that depended on it went with it.')
       ])
     ] },
     { id: 'mind', title: 'Mind and scams', icon: 'brain', blurb: 'Beat your own brain and the people trying to rob you.', lessons: [
       L('mind-emotions', 'Your brain vs the market', 3, [
         c('emotions', 'The emotion cycle', 'People buy when excited near the top and sell in panic near the bottom: the opposite of what makes money.'),
         art('fire', 'orange', 'FOMO', 'Fear of missing out. A coin is up 40% and everyone’s posting about it. That’s usually when late buyers get stuck.'),
-        art('brain', 'red', 'Revenge trading', 'After a loss you trade bigger to win it back. It turns one loss into ten. Close the app for the day.')
+        art('brain', 'red', 'Revenge trading', 'After a loss you trade bigger to win it back. It turns one loss into ten. Close the app for the day.'),
+        quiz('You lose ₱200 and feel like doubling your next trade. Best move?', ['Double it', 'Stop for the day', 'Borrow to trade bigger'], 1, 'Revenge trading turns one loss into many. Step away.')
       ]),
       L('mind-journal', 'Why every trader keeps a journal', 2, [
         art('book', 'blue', 'Your memory lies', 'You remember wins and forget losses. A journal shows your real win rate, average win and loss, and whether you followed your rules.'),
-        art('receipt', 'green', 'Use the TradeHow journal', 'Log every practice trade in Tools. Your Path uses it to tell you when you’re ready for real money.')
+        art('receipt', 'green', 'Use the TradeHow journal', 'Log every practice trade in Tools. Your Path uses it to tell you when you’re ready for real money.'),
+        quiz('Best thing to log besides profit or loss?', ['Whether you followed your rules', 'Your mood only', 'Nothing else'], 0, 'Following rules is something you control. Results alone can be luck.')
+      ]),
+      L('mind-pig', 'Romance and "mentor" scams', 3, [
+        art('users', 'red', 'How it starts', 'A friendly stranger messages you on social media, a dating app or by "wrong number". They build trust for days or weeks, then mention easy trading profits.'),
+        art('phone', 'orange', 'The fake platform', 'They send you to a website or app that shows growing profits. Small withdrawals may work at first. Then you are pushed to deposit much more.'),
+        art('alert', 'red', 'The trap closes', 'When you try to withdraw a large amount you are told to pay "tax" or "fees". Stop. No real platform makes you pay to take your own money.'),
+        quiz('A new online friend keeps pushing you to deposit on their trading site. This is…', ['A friendly tip', 'A classic scam pattern', 'Normal broker help'], 1, 'Trust built first, a fake platform second, and growing deposits third is the usual pattern.')
+      ]),
+      L('mind-doubling', 'Doubling and group-chat schemes', 3, [
+        art('alert', 'red', '"Double your money" offers', 'Anyone offering fixed high returns, or "invest ₱5,000 get ₱10,000 in a week", is running a scam or pyramid. Old investors are paid with new investors’ money.', ['sec-ph']),
+        art('users', 'orange', 'Telegram and Facebook signal groups', 'Many sell "signals" with screenshots of wins. Screenshots are easy to fake. Winners are shown, losers are deleted. Learn to decide yourself.'),
+        art('check', 'green', 'Safe habits', 'Never send money to a person. Check any company with the SEC. If it sounds too good, tell a trusted adult before you pay anything.', ['sec-ph']),
+        quiz('Which is a red flag?', ['Fixed weekly returns', 'A clear written risk warning', 'A regulator-registered company'], 0, 'No honest trader can promise fixed returns in a risky market.')
+      ]),
+      L('mind-records', 'Fees, records and taxes', 3, [
+        art('receipt', 'blue', 'Know the fee page', 'Every app charges something: trading fees, spreads, cash-in or withdrawal fees. Read the app’s fee page before you deposit, because rules and prices change.'),
+        art('book', 'gray', 'Keep your records', 'Save screenshots or exports of deposits, trades and withdrawals. Your journal plus these records help if you ever need to explain your numbers.'),
+        art('alert', 'orange', 'Taxes may apply', 'Gains can be taxable, and the rules differ by product and change over time. Check the BIR website or ask a tax professional before relying on profits.'),
+        quiz('Before depositing in a new app, what should you read first?', ['Its fee page', 'Only the ads', 'Social media comments'], 0, 'Fees and spreads decide how much of any profit you keep.')
       ]),
       L('mind-scams', 'Scams that target Filipinos', 4, [
         art('alert', 'red', 'Guaranteed returns are a scam', 'No real trader can promise 5% a week. Anyone who does is lying or running a pyramid scheme.'),
         art('users', 'red', 'Fake mentors and "account managers"', 'They message you on Facebook, Telegram or dating apps, show profit screenshots, then ask you to deposit on their platform. The profits are fake; withdrawals never work.'),
         art('phone', 'orange', 'Fake apps and links', 'Download apps only from the official store, check the developer name, and never log in through links in texts or chats.'),
         art('key', 'red', 'Nobody real asks for your OTP or recovery phrase', 'Not support staff, not the exchange, not GCash. Sharing them hands over your money.'),
-        art('alert', 'orange', 'Recovery scams', 'After a scam, "agents" offer to get your money back for a fee. That’s a second scam. Report to the SEC or the CICC hotline 1326 instead.', ['sec-ph'])
+        art('alert', 'orange', 'Recovery scams', 'After a scam, "agents" offer to get your money back for a fee. That’s a second scam. Report to the SEC or the CICC hotline 1326 instead.', ['sec-ph']),
+        quiz('A "mentor" you met online says you can withdraw after paying a tax. What is it?', ['Normal procedure', 'A scam', 'A bank rule'], 1, 'Fees to unlock your own money are a classic scam step. Stop paying.')
       ])
     ] }
   ];
@@ -218,6 +315,30 @@
       S('Practise on TradingView paper trading', 'Forex pairs are available with pretend money.', ['tradingview']),
       S('Don’t fund an unregistered broker', 'The SEC has flagged many popular brokers. If something goes wrong, you may not get your money back.', ['sec-forex-2026']),
       S('Check any platform with the SEC', 'Look up the company in the SEC’s advisories before trusting it.', ['sec-ph'])
+    ] },
+    { id: 'place-trade', title: 'Place a practice trade, step by step', icon: 'chart', blurb: 'Buy and protect it on a paper account.', steps: [
+      S('Open one chart', 'Pick one coin or pair on your paper trading account.', ['tradingview']),
+      S('Find your stop spot first', 'Look for a recent dip or support level. Your stop goes just below it.'),
+      S('Write entry, stop and target', 'Example: entry ₱100, stop ₱95, target ₱110. Keep it on paper or in your journal note.'),
+      S('Size it with the risk calculator', 'Open Tools and risk about 1% of your pretend money.'),
+      S('Place the buy and the stop together', 'Use a limit order if you want a set price, a market order if you want it right now.'),
+      S('Walk away', 'Do not move the stop further away. Let the stop or target close it.'),
+      S('Log it', 'Record result, risk, and whether you followed your plan.')
+    ] },
+    { id: 'plan-page', title: 'Write your one-page plan', icon: 'book', blurb: 'Rules you decide on a calm day.', steps: [
+      S('Choose your market', 'One market only, for example spot Bitcoin on a BSP-registered app.'),
+      S('Set your risk', '1% of your money per trade, and a daily stop (for example, two losses and you quit for the day).'),
+      S('Write your entry rule', 'In plain words: what must you see on the chart before you buy?'),
+      S('Write your exit rules', 'Where the stop goes, and what makes you take profit.'),
+      S('List your never-dos', 'No loans, no leverage, no trading angry, no moving stops further away.'),
+      S('Review weekly', 'Read your journal once a week. Change the plan only after the review.')
+    ] },
+    { id: 'losing-streak', title: 'After a losing streak', icon: 'brain', blurb: 'A short reset checklist.', steps: [
+      S('Close the app', 'Take at least a day. Waiting costs nothing.'),
+      S('Check your size', 'Did you risk more than 1%? Fix that first.'),
+      S('Read your journal', 'Mark the trades where you broke your own rules.'),
+      S('Go back to practice if needed', 'If real losses scare you, trade on paper again until you are calm.'),
+      S('Never borrow to recover', 'No loans, no extra savings you need, no leverage to win it back.')
     ] },
     { id: 'first-trade', title: 'Before your first real trade', icon: 'flag', blurb: 'A checklist. Every box, every time.', steps: [
       S('Finished Start here, Charts 101 and Risk first', 'The Path tracks this for you.'),
