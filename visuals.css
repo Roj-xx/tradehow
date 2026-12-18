@@ -186,3 +186,9 @@
 .watch{margin-top:28px;display:flex;flex-direction:column;gap:10px}
 .vid .ext{color:var(--ink2);flex:none}
 .viz .cvw{margin-bottom:8px}
+
+/* chart labels: a soft pill keeps text legible where a line or candle passes behind it; edge labels sit in the free band above and below the price range */
+.viz .cvp .lb{background:color-mix(in srgb,var(--card2) 78%,transparent);padding:0 4px;border-radius:5px}
+.viz .lb.edge{margin:0}
+.viz .lb.edge.ac{transform:translateX(-50%)}.viz .lb.edge.al{transform:none}.viz .lb.edge.ar{transform:translateX(-100%)}
+@media (hover:none){.viz .artbox:hover .scene{transform:none}}

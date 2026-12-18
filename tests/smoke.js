@@ -56,6 +56,34 @@ const shot = ['lesson-' + K.courses.find(c => c.id === 'risk').lessons.find(l =>
     await p.click('#next'); await p.waitForFunction(() => document.querySelector('.scroller').scrollLeft > 50);
     await p.evaluate(() => KitaStore.toggleStep('x:0')); await p.waitForTimeout(200);
     if (await p.evaluate(() => document.querySelector('.scroller').scrollLeft) < 50) errs.push(tag + ' lesson scroller reset by store change');
+    // lesson pager: after each Next the active card sits exactly in the scroller and nothing inside it spills out (scaled snap boxes once drifted ~7px per card)
+    for (const id of [L[0].id, 'trend-ma', 'trend-reversal', 'ai-good']) {
+      await p.goto(base + '#lesson-' + id); await p.reload();
+      for (let i = 0; i < 12; i++) {
+        if (i) { if ((await p.locator('#next').innerText()) === 'Mark as done') break; await p.click('#next'); } await p.waitForTimeout(650);
+        const o = await p.evaluate(() => { const sc = document.querySelector('.scroller'), s = sc.getBoundingClientRect(), a = sc.querySelector('.act'), x = a.getBoundingClientRect(), out = [];
+          if (Math.abs(x.left - s.left) > 1 || Math.abs(x.right - s.right) > 1) out.push('card offset ' + Math.round(x.left - s.left) + '/' + Math.round(x.right - s.right));
+          a.querySelectorAll('*').forEach(e => { const q = e.getBoundingClientRect(); if (q.width && (q.left < x.left - 1 || q.right > x.right + 1)) out.push('spill ' + e.tagName + '.' + e.className); });
+          return out.slice(0, 2); });
+        if (o.length) errs.push(tag + ' pager ' + id + ' card ' + i + ': ' + o.join('; '));
+      }
+    }
+    // Learn search: "stop" finds the stop-loss lesson, an empty query shows the courses again
+    await p.goto(base + '#learn'); await p.reload();
+    await p.fill('#learn-q', 'stop'); await p.waitForTimeout(100);
+    if (!(await p.locator('#learn-res a[href^="#lesson-"]').evaluateAll(as => as.some(a => /stop/i.test(a.textContent))))) errs.push(tag + ' search stop found no stop lesson');
+    if (await p.locator('#learn-all').isVisible()) errs.push(tag + ' courses still visible while searching');
+    await p.fill('#learn-q', 'zzzqq'); if (!(await p.locator('#learn-res').innerText()).includes('No lesson')) errs.push(tag + ' no empty-state');
+    await p.fill('#learn-q', 'STOP'); await p.press('#learn-q', 'Enter'); await p.waitForTimeout(150);
+    if (!(await p.evaluate(() => location.hash)).startsWith('#lesson-')) errs.push(tag + ' Enter did not open first result');
+    await p.goto(base + '#learn'); await p.reload(); await p.fill('#learn-q', 'x'); await p.fill('#learn-q', '');
+    if (!(await p.locator('#learn-all').isVisible()) || (await p.locator('#learn-res').innerText()) !== '') errs.push(tag + ' empty query should show courses');
+    // Continue goes to the first unfinished lesson of any course
+    await p.evaluate(() => localStorage.clear()); await p.goto(base + '#home'); await p.reload();
+    if (!(await p.locator('.cta').first().getAttribute('href')).endsWith(K.courses[0].lessons[0].id)) errs.push(tag + ' continue is not the first lesson');
+    // phone top bar: a long course title stays on one line
+    const tb = await p.evaluate(() => { const b = document.querySelector('.topbar .back'); return b ? b.getBoundingClientRect().height : 0; });
+    if (tb > 60) errs.push(tag + ' topbar title wraps');
     // Ask about this card: hidden without window.claude
     await p.goto(base + '#lesson-ai-good'); await p.reload();
     if (await p.locator('.askcard').count()) errs.push(tag + ' ask button shown without claude');

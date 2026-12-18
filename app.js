@@ -80,7 +80,16 @@
   const bar = (a, b) => '<div class="bar" role="img" aria-label="' + a + ' of ' + b + '"><i' + (a ? '' : ' class="z"') + ' style="transform:translateX(-' + (b ? 100 - Math.round(100 * a / b) : 100) + '%)"></i></div>';
   const srcLinks = ids => { const l = (ids || []).map(i => K.sources[i]).filter(s => s && /^https:\/\//.test(s.url)); return l.length ? '<div class="src">' + l.map(s => '<a href="' + s.url + '" target="_blank" rel="noopener">' + s.name + '</a>').join('') + '</div>' : ''; };
   const item = (href, icon, title, sub, extra) => '<a class="item" href="' + href + '"><span class="tile">' + ic(icon, 24) + '</span><span class="grow"><h3>' + title + '</h3><span class="small muted">' + sub + '</span>' + (extra || '') + '</span><span class="chev">' + chevR + '</span></a>';
-  const back = (href, label) => '<a class="back" href="' + href + '">' + chevL + label + '</a>';
+  const back = (href, label) => '<a class="back" href="' + href + '">' + chevL + '<span class="bl">' + label + '</span></a>';
+  // Learn search: plain substring over lesson titles and card text, case and accent blind
+  const norm = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const lessonText = l => norm(l.title + ' ' + l.cards.map(k => (k.t || '') + ' ' + (k.b || '')).join(' '));
+  function searchHtml(q) {
+    q = norm(q).trim(); if (!q) return '';
+    const hits = [];
+    K.courses.forEach(c => c.lessons.forEach(l => { if (lessonText(l).includes(q)) hits.push('<a href="#lesson-' + l.id + '"><span class="grow" style="flex:1"><h3>' + esc(l.title) + '</h3><span class="small muted">' + esc(c.title) + ' · ' + l.mins + ' min</span></span><span class="chev">' + chevR + '</span></a>'); }));
+    return hits.length ? '<p class="small muted" role="status">' + hits.length + (hits.length === 1 ? ' lesson' : ' lessons') + '</p><div class="list">' + hits.join('') + '</div>' : '<p class="muted" role="status">No lesson matches that. Try a shorter word, like "stop" or "risk".</p>';
+  }
 
   // route -> { title, nav, html?, after? }
   function resolve(name) {
@@ -114,7 +123,7 @@
   function homeV() {
     const { info, cur, core } = stages();
     let cta = '';
-    const next = core.reduce((a, c) => a.concat(c.lessons), []).find(l => !lessonDone(l));
+    const next = K.courses.reduce((a, c) => a.concat(c.lessons), []).find(l => !lessonDone(l)); // the next unfinished lesson in any course, in course order
     if (next) cta = '<a class="btn btn-primary btn-block cta" href="#lesson-' + next.id + '">Continue: ' + next.title + '</a>';
     else { const g = K.guides.find(x => guideDone(x) < x.steps.length); if (g) cta = '<a class="btn btn-primary btn-block cta" href="#guide-' + g.id + '">Continue: ' + g.title + '</a>'; }
     const st = K.path.map((p, i) => {
@@ -130,8 +139,8 @@
   const ext = svg('<path d="M8 16 16 8M9 8h7v7"/>');
   const vlink = (v, note) => '<a class="vid" href="' + v.url + '" target="_blank" rel="noopener"><span class="tile">' + ic('play', 24) + '</span><span class="grow"><h3>' + v.title + '</h3><span class="small muted">' + (v.channel ? v.channel + (note ? ' · ' + v.note : '') : (note ? v.note : 'YouTube')) + '</span></span><span class="ext">' + ext + '</span></a>';
   const videosOf = id => (K.videos || []).filter(v => /^https:\/\//.test(v.url) && v.lessons.includes(id));
-  const learnV = () => '<h1>Learn</h1><div class="cards two">' + item('#book', 'book', 'Read it as a book', 'Every lesson, guide and chart, page by page. Download the PDF to print.') + K.courses.map(c => item('#course-' + c.id, c.icon, c.title, c.blurb, '<span class="small num">' + doneCount(c) + ' of ' + c.lessons.length + ' done</span>' + bar(doneCount(c), c.lessons.length))).join('') + '</div>' +
-    '<h2>Videos</h2><p class="muted lead">Free videos worth your time. They open in a new tab.</p><div class="cards two">' + (K.videos || []).filter(v => /^https:\/\//.test(v.url)).map(v => vlink(v, 1)).join('') + '</div>';
+  const learnV = () => '<h1>Learn</h1><form class="lsearch" role="search" autocomplete="off"><input type="search" id="learn-q" placeholder="Search lessons" aria-label="Search lessons" enterkeyhint="search" autocapitalize="none" autocorrect="off" spellcheck="false"><div id="learn-res" aria-live="polite"></div></form><div id="learn-all"><div class="cards two">' + item('#book', 'book', 'Read it as a book', 'Every lesson, guide and chart, page by page. Download the PDF to print.') + K.courses.map(c => item('#course-' + c.id, c.icon, c.title, c.blurb, '<span class="small num">' + doneCount(c) + ' of ' + c.lessons.length + ' done</span>' + bar(doneCount(c), c.lessons.length))).join('') + '</div>' +
+    '<h2>Videos</h2><p class="muted lead">Free videos worth your time. They open in a new tab.</p><div class="cards two">' + (K.videos || []).filter(v => /^https:\/\//.test(v.url)).map(v => vlink(v, 1)).join('') + '</div></div>';
   const courseV = c => back('#learn', 'Learn') + '<h1>' + c.title + '</h1><p class="muted lead">' + c.blurb + '</p><div class="list">' + c.lessons.map((l, i) => '<a href="#lesson-' + l.id + '"><span class="circ' + (lessonDone(l) ? ' done' + (S.pop === l.id ? ' pop' : '') : '') + '">' + (lessonDone(l) ? tick : i + 1) + '</span><span class="grow" style="flex:1"><h3>' + l.title + '</h3><span class="small muted">' + l.mins + ' min</span></span><span class="muted">' + chevR + '</span></a>').join('') + '</div>';
   const setupV = () => '<h1>Setup</h1><p class="muted lead">Step-by-step guides for the Philippines</p><div class="cards two">' + K.guides.map(g => item('#guide-' + g.id, g.icon, g.title, g.blurb, '<span class="small num">' + guideDone(g) + ' of ' + g.steps.length + ' steps done</span>' + bar(guideDone(g), g.steps.length))).join('') + '</div>';
   const toolsV = () => '<h1>Tools</h1><div class="cards two">' + T.list.map(t => item('#tool-' + t.id, t.icon, t.title, t.blurb)).join('') + '</div>';
@@ -230,6 +239,9 @@
     if (data && data.hash && !location.hash) location.hash = data.hash;
     window.claude?.hot?.snapshot?.(() => ({ hash: location.hash, fields: S.fields }));
     document.addEventListener('input', e => { if (e.target.id) S.fields[e.target.id] = e.target.value; });
+    const learnSearch = () => { const q = document.getElementById('learn-q'); if (!q) return; const all = document.getElementById('learn-all'), on = q.value.trim() !== ''; all.hidden = on; document.getElementById('learn-res').innerHTML = on ? searchHtml(q.value) : ''; };
+    document.addEventListener('input', e => { if (e.target.id === 'learn-q') learnSearch(); });
+    document.addEventListener('submit', e => { if (e.target.classList.contains('lsearch')) { const a = e.target.querySelector('.list a'); if (a) location.hash = a.getAttribute('href'); } });
     document.addEventListener('submit', e => { e.preventDefault(); [...e.target.elements].forEach(x => { if (x.id) delete S.fields[x.id]; }); });
     document.addEventListener('focusout', () => { if (S.dirty) setTimeout(() => { if (!document.activeElement || !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) { S.dirty = false; render(); } }); });
     window.addEventListener('hashchange', render);
