@@ -15,7 +15,7 @@
 .viz .ln{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .viz .ln polyline,.viz .ln path{fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 .viz .dot{position:absolute;width:10px;height:10px;margin:-5px;border-radius:50%;background:currentColor;box-shadow:0 0 0 3px var(--card2)}
-.viz .lb{position:absolute;font-size:13px;line-height:1.25;white-space:nowrap;font-weight:500}
+.viz .lb{position:absolute;font-size:13px;line-height:1.25;white-space:nowrap;font-weight:500;text-shadow:0 0 3px var(--card2),0 0 3px var(--card2),0 0 2px var(--card2)}
 .viz .lb.ac{transform:translate(-50%,-50%);text-align:center}
 .viz .lb.al{transform:translate(0,-50%)}
 .viz .lb.ar{transform:translate(-100%,-50%);text-align:right}
@@ -160,3 +160,29 @@
 .viz .qres:not([hidden]){animation:rise .25s ease-out}
 .viz .cd:nth-child(2),.viz .vc:nth-child(2){--c:1}.viz .cd:nth-child(3),.viz .vc:nth-child(3){--c:2}.viz .cd:nth-child(4),.viz .vc:nth-child(4){--c:3}.viz .cd:nth-child(5),.viz .vc:nth-child(5){--c:4}.viz .cd:nth-child(6),.viz .vc:nth-child(6){--c:5}.viz .cd:nth-child(7),.viz .vc:nth-child(7){--c:6}.viz .cd:nth-child(n+8),.viz .vc:nth-child(n+8){--c:7}
 .viz .opt{transition:transform .18s cubic-bezier(.3,1.4,.5,1),background-color .2s,border-color .2s}
+
+/* ---- trend lab: sample-price charts (SVG candles + html labels) ---- */
+.viz .cvp{--h:240px}
+.viz .cv{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.viz .cv line,.viz .cv polyline{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.viz .cv g line{stroke-width:1.4}
+.viz .cv rect{fill:currentColor}
+.viz .cv rect.bx{fill:color-mix(in srgb,currentColor 15%,transparent)}
+.viz .cv .dash{stroke-dasharray:6 5}
+.viz .cv .px{color:var(--ink);stroke-width:2}
+.viz .acc{color:var(--accentInk)}.viz .warn{color:var(--warn)}
+.viz .cv .acc{color:var(--accent)}
+.viz .lb.acc,.viz .lb.warn,.viz .lb.up,.viz .lb.dn,.viz .lb.mid{text-shadow:0 0 4px var(--card2),0 0 4px var(--card2)}
+.viz .key.acc{color:var(--accent)}
+.viz .cap{color:var(--ink)}
+.viz .vrow{display:grid;grid-template-columns:repeat(var(--n),1fr);align-items:end;height:56px;margin-top:6px}
+.viz .vrow i{display:block;margin:0 20%;border-radius:2px 2px 0 0;background:currentColor;opacity:.7;min-height:2px}
+.lc.act .viz.viz-ma .plot:not(.cds)::after{display:none}
+.viz [data-pane]:not([hidden])>.cvw{min-width:0}
+/* ---- videos ---- */
+.vid{display:flex;align-items:center;gap:14px;min-height:56px;padding:10px 16px;background:var(--card);border-radius:var(--r);color:var(--ink);text-decoration:none}
+.vid .grow{flex:1;display:flex;flex-direction:column;gap:2px}
+.vid .tile{width:44px;height:44px;border-radius:12px;background:var(--accentSoft);color:var(--accentInk);display:grid;place-items:center;flex:none}
+.watch{margin-top:28px;display:flex;flex-direction:column;gap:10px}
+.vid .ext{color:var(--ink2);flex:none}
+.viz .cvw{margin-bottom:8px}

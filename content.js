@@ -95,6 +95,68 @@
         quiz('Which chart is best for seeing the big direction?', ['1-minute', '1-hour', 'Weekly'], 2, 'Bigger timeframes filter out the noise.')
       ])
     ] },
+    { id: 'trend', title: 'Trend analysis', icon: 'chart', blurb: 'Trends, lines, averages, patterns and volume, with honest odds.', lessons: [
+      L('trend-structure', 'Trend structure', 3, [
+        c('trendstruct', 'Highs and lows tell the story', 'Look at swing points, not single candles. Higher highs and higher lows make an uptrend. Lower highs and lower lows make a downtrend. Neither means sideways. Tap the three views.'),
+        art('flag', 'blue', 'Read the last swing', 'A trend is only called over once it breaks its own pattern, such as an uptrend making its first lower low. By then part of the move is gone. Late confirmation is normal.'),
+        art('alert', 'orange', 'Trends fail, so plan for it', 'Trends stall and reverse all the time. A chart gives odds, never promises. Put your stop-loss just beyond the last swing low, and size the trade so a loss costs about 1% of your money.'),
+        quiz('Price makes a higher high, then a higher low, then another higher high. What is it?', ['Downtrend', 'Uptrend', 'Sideways range'], 1, 'Each peak and each dip is higher than the one before: an uptrend.')
+      ]),
+      L('trend-lines', 'Trendlines and channels', 3, [
+        c('trendline', 'Draw the line through the lows', 'In an uptrend, connect the dips that held. Tap Channel to add a parallel line along the highs, then Break to see price close below the line.'),
+        art('chart', 'blue', 'Two touches draw it, three prove it', 'A line needs two touches; each extra touch makes more traders watch it. Draw it by eye, not by forcing every wick to fit. Lines are rough zones, not exact prices.'),
+        art('alert', 'orange', 'Lines break, and sometimes come back', 'A break can be real or a quick fake. Wait for a candle to close beyond the line before you believe it. Keep the stop-loss just under the line, and risk no more than 1% per trade.'),
+        quiz('Price closes clearly below a rising trendline. What does that suggest?', ['The uptrend may be weakening', 'Price must now fall to zero', 'The line was surely drawn wrong'], 0, 'A close below the line is a warning, not a guarantee. Price can still bounce back.')
+      ]),
+      L('trend-ma', 'Moving averages', 3, [
+        c('ma', 'The average smooths the noise', 'A moving average is the average closing price of the last N days. Slide the fast average and watch where the two cross. Faster averages react sooner but give more false alarms.'),
+        art('clock', 'gray', 'Averages always lag', 'An average is built from old prices, so it turns after price does. A crossover tells you a move began a while ago. That delay is the price of fewer false alarms.'),
+        art('alert', 'orange', 'Crossovers fail in sideways markets', 'When price chops sideways, the averages cross back and forth and each signal loses a little. No setting works every time. Keep a stop-loss and 1% risk per trade whatever the averages say.'),
+        quiz('A fast average crosses above a slow one. What is true about that signal?', ['It predicts the future', 'It comes after price already turned', 'It never fails'], 1, 'Averages use past prices, so signals arrive late. Late can still be useful, but it is not a prediction.')
+      ]),
+      L('trend-flip', 'Support and resistance flips', 3, [
+        c('srflip', 'Old ceiling, new floor', 'A level that stopped price several times is resistance. Once price closes clearly above it, traders often treat the same level as support. Tap the three steps.'),
+        art('users', 'blue', 'Why the flip happens', 'Traders who missed the move wait for a pullback to the old level to buy. Others who sold there earlier may buy back in. Many orders bunch up at that price.'),
+        art('alert', 'orange', 'Sometimes it just falls through', 'Flips are common, not guaranteed. If price drops back below the level, the idea was wrong. Accept the small loss at a stop-loss placed just beyond the level, with risk kept at 1%.'),
+        quiz('Price breaks above resistance, falls back to that level and bounces. The old resistance now acts as…', ['Support', 'Resistance again', 'Nothing, levels vanish'], 0, 'Old resistance that holds from above is called a flip: it now acts as support.')
+      ]),
+      L('trend-breakout', 'Breakouts and fake breakouts', 3, [
+        c('breakout', 'Real or fake?', 'A breakout is price closing beyond a level. A fake breakout pokes through, then closes back inside. Toggle both to compare what the candles do next.'),
+        art('check', 'green', 'Ways to filter fakes', 'Wait for a candle to close beyond the level, look for rising volume, and watch for a retest that holds. These raise the odds a little. None of them removes fakes.'),
+        art('alert', 'orange', 'Fakes catch everyone', 'Experienced traders get caught by fake breakouts too. Put your stop-loss back inside the old range so a fake costs a small, planned loss. Never chase a breakout with more than 1% at risk.'),
+        quiz('Price pokes above resistance, then closes back below it. This is called…', ['A fake breakout', 'A confirmed breakout', 'A gap'], 0, 'Price left the range, then returned: a fake (or false) breakout.')
+      ]),
+      L('trend-range', 'Ranges and consolidation', 3, [
+        c('range', 'When price goes nowhere', 'A range is price bouncing between a floor and a ceiling. It is a pause, not a trend. Tap Range ends to see how one can break.'),
+        art('scale', 'gray', 'Be patient inside the box', 'In the middle of a range there is no edge, so beginners tend to overtrade. Near an edge, a stop-loss can sit close, which keeps the risk small.'),
+        art('alert', 'orange', 'Ranges break both ways', 'A range can end up or down, and early breaks are often fake. Wait for a close outside the box, put the stop-loss back inside, and risk about 1%. Doing nothing is a valid position.'),
+        quiz('Where is a new trade usually weakest inside a range?', ['Near the bottom', 'In the middle', 'Near the top'], 1, 'In the middle, a close stop is easily hit and a far one costs too much, so the risk is poorly placed.')
+      ]),
+      L('trend-reversal', 'Reversal patterns', 3, [
+        c('reversal', 'Tops, bottoms and shoulders', 'Reversal patterns try to spot a trend ending. Pick double top, double bottom or head and shoulders. Traders wait for the neckline to break, not just for the shape.'),
+        art('flag', 'blue', 'Confirmation comes late', 'Waiting for the neckline break means you miss the first part of the turn, but it avoids many patterns that never finish. Some traders also wait for a retest of the neckline.'),
+        art('alert', 'orange', 'Most look better afterwards', 'Patterns are easy to spot on old charts and hard to trust live. Many never complete, or fail after the break. Put the stop-loss beyond the pattern and keep the loss to 1%.'),
+        quiz('In a double top, what do traders usually wait for?', ['A third peak', 'A close below the neckline', 'Price touching the first top again'], 1, 'A close below the dip between the two tops shows sellers took control.')
+      ]),
+      L('trend-continuation', 'Continuation patterns', 3, [
+        c('continuation', 'Pauses inside a trend', 'Flags and triangles are short pauses where price tightens before often moving on. Switch between a bull flag, an ascending triangle and a symmetrical triangle.'),
+        art('clock', 'gray', 'Look for the squeeze', 'As the swings shrink, pressure builds and a breakout usually follows. It can go either way, especially from a symmetrical triangle. Wait for a close outside the lines.'),
+        art('alert', 'orange', 'They fail too', 'Continuation is a lean, not a rule. If price breaks the other way, leave at your stop-loss, set just beyond the pattern. Skip trades where that stop is too far to size for a 1% loss.'),
+        quiz('A bull flag usually shows…', ['A sharp fall, then a rebound', 'A sharp rise, a small drift down, then a possible break up', 'Price moving sideways forever'], 1, 'The sharp rise is the pole, the small drift down is the flag, and the break upward is the signal.')
+      ]),
+      L('trend-volume', 'Volume confirms the move', 3, [
+        c('volconfirm', 'Do many agree?', 'Volume shows how much was traded. A breakout on big volume means many traders joined in. The same move on thin volume is less convincing. Toggle the two cases.'),
+        art('users', 'blue', 'Volume is a clue, not proof', 'High volume raises the odds a move lasts but does not guarantee it. A huge burst can also mark a final push at a top. Compare with recent days of the same asset.'),
+        art('alert', 'orange', 'Plan for it to fail', 'Even breakouts on strong volume fail sometimes. Whatever the volume, keep the stop-loss beyond the level and your risk at 1% of your account. Volume helps pick trades; risk rules protect you.'),
+        quiz('A breakout happens on much lower volume than usual. How should you see it?', ['As extra convincing', 'As less convincing', 'Volume does not matter'], 1, 'Few traders took part, so the move is less trustworthy and more likely to fade.')
+      ]),
+      L('trend-timeframes', 'Multiple timeframes', 3, [
+        c('mtf', 'Zoom out before you zoom in', 'Switch between the weekly and daily views. Up close the last weeks look like a downtrend, but the weekly chart shows only a dip inside a bigger uptrend.'),
+        art('clock', 'gray', 'Top-down order', 'Check the bigger timeframe for direction, then a smaller one for timing. Trading with the bigger trend means fewer fights. Skip 1-minute charts: they are mostly noise.'),
+        art('alert', 'orange', 'Charts can disagree', 'Timeframes often point different ways, and that is normal. When they clash, use a smaller position or stay out. The stop-loss and 1% rule stay the same on every timeframe.'),
+        quiz('The weekly chart is rising and the 15-minute chart is falling. What does that usually mean?', ['The weekly trend has ended', 'A small dip inside a bigger uptrend', 'Both charts are wrong'], 1, 'Different zoom levels show different trends. The short fall can be a dip inside the larger rise.')
+      ])
+    ] },
     { id: 'risk', title: 'Risk first', icon: 'shield', blurb: 'The skills that keep you in the game.', lessons: [
       L('risk-scoreboard', 'The real scoreboard', 3, [
         c('scoreboard', 'Win rate isn’t the score', 'What matters is how much you make when right versus lose when wrong. Move the sliders.'),
@@ -240,6 +302,139 @@
         quiz('Why did Axie income disappear for many Filipinos?', ['The game was banned', 'The token lost over 99% of its value', 'Players got bored'], 1, 'The reward token collapsed in value, and income that depended on it went with it.')
       ])
     ] },
+    { id: 'styles', title: 'Trading styles and products', icon: 'scale', blurb: 'Day trading, copy trading, futures, options and more, with an honest verdict on each.', lessons: [
+      L('styles-invest-trade', 'Investing vs trading', 3, [
+        art('clock', 'gray', 'Investing: own it for years', 'Investors buy things like businesses or funds and hold for years, aiming for slow growth. They accept ups and downs along the way. It takes patience more than screen time.'),
+        art('chart', 'blue', 'Trading: profit from price swings', 'Traders buy and sell over minutes to months to profit from movement. That means more decisions, more fees and more ways to be wrong. Most of the skill is limiting losses.'),
+        art('shield', 'green', 'Our verdict: investing first', 'For most beginners, steady investing with spare money beats frequent trading. Practicing trading on paper is fine for learning. Neither style promises a profit.'),
+        quiz('Which is closer to investing?', ['Buying a fund and holding it for years', 'Buying and selling within minutes', 'Using leverage to magnify moves'], 0, 'Investing means holding for the long term. The other two are trading styles.')
+      ]),
+      L('styles-day', 'Day trading', 3, [
+        art('clock', 'blue', 'Open and close the same day', 'A day trader closes every trade before the day ends, so nothing is held overnight. That means many quick decisions and a lot of screen time.'),
+        stat('97%', 'Most day traders lose', 'In a study of Brazil, 97% of people who day traded for 300 or more days lost money.', ['brazil']),
+        art('shield', 'orange', 'Our verdict: very hard', 'Fees, spreads and stress eat small profits. Practice on a demo account and track your results honestly before you even think about real money. It is not a shortcut to getting rich.'),
+        quiz('A day trader…', ['Holds trades for years', 'Closes trades before the day ends', 'Never uses a stop-loss'], 1, 'Day trading means opening and closing within the same day.')
+      ]),
+      L('styles-swing', 'Swing trading', 3, [
+        art('chart', 'blue', 'Ride a move for days or weeks', 'A swing trader holds from a few days to a few weeks, aiming to catch one swing within a trend. Fewer trades means fewer fees and less screen time.'),
+        art('alert', 'orange', 'Overnight and weekend risk', 'Prices can jump while you sleep or while a market is closed, and a stop-loss may not fill at your price. Size positions so a bad jump is still survivable.'),
+        art('check', 'green', 'Our verdict: the friendliest style', 'It suits a student with classes: you can check once or twice a day. It still loses money without rules, so practice first and risk about 1% per trade.'),
+        quiz('Why can swing trading suit a busy student?', ['It needs fewer trades and less screen time', 'It cannot lose money', 'It uses guaranteed signals'], 0, 'Holding for days means you do not need to watch every minute. It can still lose.')
+      ]),
+      L('styles-position', 'Position trading', 3, [
+        art('clock', 'gray', 'Hold for months or years', 'Position traders follow big trends on weekly or monthly charts and hold for months or longer. They ignore daily noise and make only a few trades a year.'),
+        art('scale', 'blue', 'Slow, but not safe', 'Fewer trades means fewer fees, but one wrong big position can hurt for a long time. Wide stops mean you need a smaller position to keep the loss small.'),
+        art('check', 'green', 'Our verdict: close to investing', 'It needs patience and spare money you will not need soon. For a beginner it can be calmer than fast trading, but it is still never guaranteed.'),
+        quiz('Position traders mainly use…', ['1-minute charts', 'Weekly or monthly charts', 'Only news alerts'], 1, 'They look at the big picture over months, so they use slow charts.')
+      ]),
+      L('styles-scalp', 'Scalping', 3, [
+        art('fire', 'orange', 'Tiny profits, many times', 'Scalpers open and close trades in seconds or minutes, aiming for very small gains many times a day. Everything depends on speed and low costs.'),
+        art('receipt', 'red', 'Costs can eat it all', 'Every trade pays the spread and fees. When profit per trade is tiny, costs take a large share of it. Professionals pay less and have faster tools than a phone app.'),
+        art('shield', 'red', 'Our verdict: avoid for now', 'Scalping needs fast tools, tiny fees and steady nerves. Beginners usually pay the fees and lose focus. Skip it until you have months of practice results.'),
+        quiz('Why is scalping hard for beginners?', ['Costs are large next to each tiny profit', 'It is illegal everywhere', 'Charts do not work'], 0, 'With tiny profits per trade, the spread and fees take a big share.')
+      ]),
+      L('styles-copy', 'Copy trading', 3, [
+        art('users', 'blue', 'Copy someone else’s trades', 'Copy trading, also called social or "mirror" trading, repeats another trader’s trades in your account automatically. You pick a person from a leaderboard and the app copies them.'),
+        art('alert', 'orange', 'Past results predict little', 'A leaderboard shows who did well, often through luck or heavy risk. When their luck ends, your savings go with it. You also pay for their mistakes and slow copies.'),
+        art('shield', 'red', 'Our verdict: skip it for now', 'Many copy-trading apps come from brokers the SEC has flagged as unlicensed in the Philippines, so you may have little protection if something goes wrong.', ['sec-forex-2026', 'sec-ph']),
+        quiz('A trader on a leaderboard made big gains last year. What does that tell you about next year?', ['Very little: past results do not predict', 'They will win again', 'They cannot lose'], 0, 'Luck and risk-taking can look like skill. Past results do not predict future ones.')
+      ]),
+      L('styles-signals', 'Signal groups and paid mentors', 3, [
+        art('phone', 'orange', 'Tips sold in group chats', 'Signal groups on Telegram, Discord or Facebook sell "buy here, sell there" calls. Mentors sell courses or VIP spots with promises of results.'),
+        art('alert', 'red', 'Why they are risky', 'Sellers get paid whether you win or lose. Win screenshots are easy to fake or cherry-pick, and some admins trade ahead of their own members. A paid signal is not an edge.'),
+        art('shield', 'red', 'Our verdict: never pay', 'Nobody can sell you a sure win. Free beginner lessons exist, including here. If someone messages you first, treat it as a scam and run the <a href="#guide-scam-check">scam check</a>.', ['sec-ph']),
+        quiz('A "mentor" shows big-win screenshots and sells a VIP group. What is the safest move?', ['Join quickly before slots run out', 'Do not pay, and use the scam check', 'Send a small test payment'], 1, 'Pressure and screenshots are classic scam signs. Do not pay.')
+      ]),
+      L('styles-bots', 'Trading bots and "AI trading"', 3, [
+        art('tools', 'blue', 'Bots follow fixed rules', 'A trading bot places trades by rules, such as "buy when the average crosses up". A real bot does only what its rules say, and it can lose as fast as a person.'),
+        art('alert', 'red', '"AI trading" schemes', 'Be wary of apps and groups promising steady daily returns from an "AI bot". Fixed returns are a classic Ponzi pattern, where old members are paid from new money. The SEC warns about such schemes.', ['sec-ph']),
+        art('shield', 'red', 'Our verdict: skip', 'Never hand your money or exchange keys to someone selling a bot. If you ever test one, use a demo account and measure results for months first.'),
+        quiz('An app promises 2% profit every day from "AI". What should you think?', ['Great, sign up', 'Guaranteed returns are a scam warning sign', 'It must be SEC approved'], 1, 'Real markets do not pay fixed daily returns. Promises like that point to a scam.')
+      ]),
+      L('styles-leverage', 'Leverage and margin', 3, [
+        art('fire', 'red', 'Margin: your deposit as collateral', 'To use leverage you post margin, a deposit the platform holds. With ₱1,000 margin at 10×, you control ₱10,000. The platform can close your trade if losses eat the margin.'),
+        art('scale', 'orange', 'Losses grow too', 'At 10×, a 5% fall costs ₱500 of your ₱1,000 margin. At 20× the same fall costs all ₱1,000. Higher leverage leaves less room to be wrong.'),
+        art('shield', 'red', 'Our verdict: no leverage yet', 'Stay on spot with your own money while learning. Try the slider in <a href="#lesson-basics-leverage">Leverage: the trap</a> to see how fast it wipes you out.'),
+        quiz('You post ₱1,000 margin at 20×. About how big is your position?', ['₱1,000', '₱20,000', '₱200'], 1, '20 × ₱1,000 = ₱20,000, so a 5% fall costs your whole margin.')
+      ]),
+      L('styles-margin-call', 'Margin calls and liquidation', 3, [
+        art('alert', 'red', 'The warning: a margin call', 'When losses shrink your margin too far, the broker asks you to add money or close trades. That is a margin call. Some platforms skip the call and act at once.'),
+        art('fire', 'red', 'Liquidation: a forced close', 'If price keeps moving against you, the platform closes your position automatically. That is liquidation. You lose the margin, and on some products you can owe even more.'),
+        art('shield', 'green', 'Our verdict: avoid the cliff', 'Spot trading with your own money has no margin call. If you ever use leverage, keep it low and never use money you need.'),
+        quiz('Liquidation means…', ['The platform closes your trade because margin ran out', 'You choose to take profit', 'Your fees are refunded'], 0, 'It is a forced close when your margin can no longer cover the loss.')
+      ]),
+      L('styles-futures', 'Futures and perpetual swaps', 3, [
+        art('clock', 'blue', 'A contract on a future price', 'A futures contract is an agreement to buy or sell at a set price on a set date. Traders use them to bet on price moves without owning the coin, usually with leverage.'),
+        art('scale', 'orange', 'Perpetuals and funding rates', 'A perpetual swap has no expiry. To keep its price near the real price, one side pays the other a regular funding rate, so you may pay just for holding a position.'),
+        art('shield', 'red', 'Our verdict: not for beginners', 'Leverage, funding fees and fast liquidation are a harsh mix. Many exchanges that offer these products are on the SEC’s list of unregistered platforms here.', ['sec-flag10']),
+        quiz('A funding rate on a perpetual swap is…', ['A fee paid between traders to keep price near spot', 'A tax paid to the BSP', 'A free bonus'], 0, 'Longs and shorts pay each other so the contract price stays close to the real price.')
+      ]),
+      L('styles-options', 'Options basics', 3, [
+        art('receipt', 'blue', 'The right, not the duty', 'An option gives the right, not the duty, to buy (a call) or sell (a put) something at a set price before a date. You pay a price for that right, called the premium.'),
+        art('alert', 'orange', 'Time is against the buyer', 'A bought option loses value as expiry nears, even if price does not move, so you can lose the whole premium quickly. Selling options can lose far more than you put in.'),
+        art('shield', 'red', 'Our verdict: skip for now', 'Options need extra math and can lose money fast. Learn spot basics first. Any platform offering them must be licensed here, so check before you sign up.', ['sec-ph']),
+        quiz('The most someone who buys an option can lose is…', ['Unlimited', 'The premium they paid', 'Nothing'], 1, 'A buyer risks the premium. A seller of options can lose much more.')
+      ]),
+      L('styles-cfd', 'CFDs', 3, [
+        art('chart', 'blue', 'A bet on price, not ownership', 'A CFD (contract for difference) pays the change in an asset’s price without you owning it. You can bet on a fall as well as a rise, usually with leverage.'),
+        stat('74–89%', 'Most CFD accounts lose', 'EU regulators found that 74–89% of regular people’s CFD accounts lost money.', ['esma']),
+        art('shield', 'red', 'Our verdict: avoid', 'Leverage, fees and fast losses make a harsh mix. Some CFD and forex brokers popular here have been flagged by the SEC as unlicensed. Learn on a demo and fund nothing.', ['sec-forex-2026']),
+        quiz('With a CFD you…', ['Own the real asset', 'Bet on the price change without owning it', 'Cannot use leverage'], 1, 'A CFD only tracks the price. You never own the underlying asset.')
+      ]),
+      L('styles-short', 'Short selling', 3, [
+        art('scale', 'blue', 'Profit when price falls', 'Short selling means borrowing something, selling it, and buying it back later, hopefully cheaper. You keep the difference. If it gets more expensive, you lose.'),
+        art('alert', 'red', 'Losses have no ceiling', 'A price can fall at most to zero, so your gain is capped. It can rise many times over, so your loss is not. That asymmetry makes shorting dangerous for beginners.'),
+        art('shield', 'green', 'Our verdict: buy-only for now', 'Spot buying cannot lose more than you put in. Stay with that while learning, and simply stay out of downtrends rather than betting against them.'),
+        quiz('Short selling something priced at ₱100, the most you can gain is…', ['₱100, if it falls to zero', 'Unlimited', '₱0'], 0, 'Price cannot go below zero, so the gain is capped. The loss on the way up is not.')
+      ]),
+      L('styles-staking', 'Staking and "earn" products', 3, [
+        art('coin', 'blue', 'Rewards for locking coins', 'Staking means locking coins to help run a network and getting paid more coins. "Earn" products lend your coins out and pay interest.'),
+        art('alert', 'orange', 'Yield has a source', 'Interest has to come from borrowers, fees or new money. A very high yield means very high risk. Platforms can freeze withdrawals, and the coin can fall by more than the reward.'),
+        art('shield', 'orange', 'Our verdict: only registered, only spare', 'Crypto balances are not bank deposits. Use only a registered platform and money you can afford to lose. Check the registration first.', ['bsp-warning', 'sec-casp']),
+        quiz('A platform promises "12% every month, guaranteed". This is…', ['Normal', 'A red flag', 'Bank-insured'], 1, 'Guaranteed high returns are a classic scam sign.')
+      ]),
+      L('styles-p2p', 'P2P trading', 3, [
+        art('users', 'blue', 'Buy from a person, not the exchange', 'On a P2P market you trade pesos for crypto with another user, often by e-wallet or bank transfer. The platform holds the coins in escrow until payment is confirmed.'),
+        art('alert', 'red', 'Where scams happen', 'Never release coins until the money is in your own account. Watch for fake screenshots, reversed transfers and buyers who want to chat off-platform. Keep the whole deal in the app.'),
+        art('shield', 'orange', 'Our verdict: registered platforms only', 'Use a BSP-registered platform, pay and get paid only through your own accounts, and never take money from a third party. Check the current list first.', ['bsp', 'vasp-list']),
+        quiz('When should you release coins in a P2P trade?', ['When the buyer sends a screenshot', 'Only after the money shows in your own account', 'Before payment, to build trust'], 1, 'Screenshots can be faked. Release only when the money has really arrived.')
+      ]),
+      L('styles-memecoins', 'Memecoins, presales and airdrops', 3, [
+        art('fire', 'orange', 'Coins built on hype', 'Memecoins have little use beyond attention. Prices can rocket and collapse in hours. Presales and ICOs sell new coins before they trade on any exchange.'),
+        art('alert', 'red', 'Rug pulls', 'In a rug pull, creators sell their coins or vanish with the money and the price drops to near zero. Fake "airdrops" ask you to connect a wallet or sign a message, which can empty it.'),
+        art('shield', 'red', 'Our verdict: treat as gambling', 'Never put in money you need. Never connect your wallet to a link someone sends. A real airdrop never asks for your recovery phrase.'),
+        quiz('A stranger messages a link to claim a free token and asks you to connect your wallet. You should…', ['Connect quickly', 'Ignore it, it may drain your wallet', 'Share your recovery phrase'], 1, 'Unknown links and wallet signatures are a common way to steal crypto.')
+      ]),
+      L('styles-arbitrage', 'Arbitrage', 3, [
+        art('scale', 'blue', 'Same thing, two prices', 'Arbitrage means buying where something is cheaper and selling where it is dearer at the same time. The gap between the prices is the profit.'),
+        art('receipt', 'orange', 'Why it is not free money', 'Professionals use fast bots, so gaps close in seconds. Fees, transfer delays and withdrawal limits eat the gap, and price can move while your coins are in transit.'),
+        art('shield', 'orange', 'Our verdict: not for beginners', '"Guaranteed arbitrage" offers are common scams. Learn simple spot trading first, and check every fee before moving money anywhere.'),
+        quiz('Why do beginners rarely profit from arbitrage?', ['Gaps close fast and fees eat the profit', 'It is banned', 'Prices never differ'], 0, 'Faster traders take the gap, and fees plus delays remove what is left.')
+      ]),
+      L('styles-prop', 'Prop firms and "funded accounts"', 3, [
+        art('bank', 'blue', 'Pay a fee, trade their money', 'A prop firm sells a challenge: you pay a fee and trade to hit a profit target without breaking loss limits. Pass and you may get a "funded" account with a profit split.'),
+        art('alert', 'orange', 'The fee is certain, the payout is not', 'Strict loss limits make many attempts fail, and the fee is gone each time. Check what is real too, because some "funded" accounts trade only simulated money.'),
+        art('shield', 'red', 'Our verdict: skip', 'Paying for repeated challenges is paying to gamble. Check any firm with the SEC before you pay. For free practice, use a demo account.', ['sec-ph']),
+        quiz('What is certain in a prop firm challenge?', ['The payout', 'The fee you pay', 'A funded account'], 1, 'The fee is paid up front. Everything else depends on passing strict rules.')
+      ]),
+      L('styles-dca', 'Dollar-cost averaging', 2, [
+        art('coin', 'green', 'Buy a little, on a schedule', 'Dollar-cost averaging (DCA) means putting the same small amount in at regular times, such as ₱500 a month, whatever the price. You never try to pick the perfect day.'),
+        art('book', 'blue', 'Read the full lesson', 'See <a href="#lesson-crypto-dca">Buying slowly vs trading</a> for the numbers. DCA does not remove risk: price can fall for years, so use only money you can leave alone.'),
+        quiz('Dollar-cost averaging means…', ['Buying a fixed amount at regular times', 'Going all in on one day', 'Using leverage'], 0, 'You invest the same amount on a schedule instead of timing the market.')
+      ]),
+      L('styles-ph-stocks', 'Philippine stocks, index funds and UITFs', 3, [
+        art('bank', 'blue', 'Shares of local companies', 'The Philippine Stock Exchange (PSE) lists local companies. You buy shares through a licensed broker. Prices still move, but you own a slice of a real business.', ['sec-ph']),
+        art('users', 'green', 'Funds spread the risk', 'An index fund holds many companies at once, so one failure matters less. A UITF is a pooled fund that banks offer and a professional manager runs. Check the fees and risk label first.', ['bsp']),
+        art('shield', 'green', 'Our verdict: calmer than crypto', 'Not risk-free: all of these can fall. But with a licensed broker or bank, a spread-out fund and money you will not need soon, they suit beginners better than leveraged products.'),
+        quiz('Why can an index fund be calmer than a single stock?', ['It holds many companies, so one failure matters less', 'It cannot lose value', 'It pays a guaranteed return'], 0, 'Spreading across many companies reduces the damage from any one of them. It can still fall.')
+      ]),
+      L('styles-emergency', 'Emergency fund first', 3, [
+        art('wallet', 'green', 'Safety before trading', 'An emergency fund is cash set aside for surprises: sickness, a broken laptop, a family need. Keep it somewhere safe that you can reach quickly.'),
+        art('shield', 'blue', 'Why it comes first', 'Without one, a bad week forces you to sell at a loss or borrow. With no income, start tiny: a small amount saved regularly is real progress. Trading money comes after, never before.'),
+        art('check', 'green', 'Our verdict: save, learn, then trade', 'Keep learning and practicing for free now. Add real money only once an emergency fund exists and your practice results hold up.'),
+        quiz('Where should your first spare pesos go?', ['An emergency fund', 'A leveraged trade', 'A signal group'], 0, 'Safety first. Trading money should never be money you might need.')
+      ])
+    ] },
     { id: 'mind', title: 'Mind and scams', icon: 'brain', blurb: 'Beat your own brain and the people trying to rob you.', lessons: [
       L('mind-emotions', 'Your brain vs the market', 3, [
         c('emotions', 'The emotion cycle', 'People buy when excited near the top and sell in panic near the bottom: the opposite of what makes money.'),
@@ -357,6 +552,19 @@
     ] }
   ];
 
+  const V = (id, title, channel, url, note, lessons) => ({ id, title, channel, url, note, lessons });
+  const videos = [
+    V('bitcoin-3b1b', 'But how does bitcoin actually work?', '3Blue1Brown', 'https://www.youtube.com/watch?v=bBC-nXj3Ng4', 'Deep but clear: what makes Bitcoin work.', ['crypto-what']),
+    V('bitcoin-whiteboard', 'What Is Bitcoin? (Whiteboard Animated)', 'Whiteboard Crypto', 'https://www.youtube.com/watch?v=5bdaV-_FcQ0', 'A gentle animated start.', ['crypto-what']),
+    V('stablecoin', 'What is a Stablecoin? (How they work)', '', 'https://www.youtube.com/watch?v=pGzfexGmuVw', 'Animated explainer of stablecoins.', ['crypto-stable']),
+    V('forex-rayner', 'Forex Trading for Beginners (playlist)', 'Rayner Teo', 'https://www.youtube.com/playlist?list=PLT6_Bt_TKitIBM5d1QFprg8V-lis4_qWO', 'Watch for chart reading: candles, support and resistance, risk. Remember forex brokers aren’t SEC-registered here.', ['forex-what', 'charts-candle', 'charts-sr', 'trend-structure', 'trend-lines']),
+    V('investing-bagel', 'Investing STILL Won’t Make You Rich (Probably)', 'The Plain Bagel', 'https://www.youtube.com/watch?v=H5jPJQ5cVGU', 'An honest reality check.', ['basics-what', 'styles-invest-trade', 'styles-position', 'styles-dca']),
+    V('boyle-retail', 'Patrick Boyle on retail trading, fake gurus and bubbles', 'The Plain Bagel', 'https://www.youtube.com/watch?v=kgs9JHPxygo', 'A former hedge fund manager on why most retail traders lose.', ['styles-signals', 'styles-copy', 'styles-memecoins', 'risk-scoreboard']),
+    V('day-trading-felix', 'The Truth About Day Trading (search)', 'Ben Felix', 'https://www.youtube.com/results?search_query=Ben+Felix+The+Truth+About+Day+Trading', 'Research on day trading results. Opens a YouTube search.', ['styles-day', 'styles-scalp']),
+    V('bsp-protect', 'BSP “Protect Your Money” campaign', '', 'https://www.youtube.com/watch?v=QIIShlnLKkc', 'News on the BSP’s anti-scam campaign.', ['mind-scams', 'crypto-legal', 'styles-p2p', 'styles-staking']),
+    V('check-with-sec', 'Check with SEC', '', 'https://www.youtube.com/watch?v=R6s7H9VBmjA', 'Questions to ask before you invest.', ['mind-doubling', 'forex-legal', 'styles-signals', 'styles-bots', 'styles-prop'])
+  ];
+
   const path = [
     { id: 'learn', title: 'Learn the basics', free: true, b: 'Finish Start here, Charts 101 and Risk first. Costs nothing.' },
     { id: 'practice', title: 'Practice with fake money', free: true, b: 'Log 30+ practice trades in the journal, follow your rules on 8 of 10, and come out ahead on average.' },
@@ -375,5 +583,5 @@
     pick: 'For you: learn and practice for free here first. If your practice numbers hold up, start small with spot crypto on a BSP-registered app. Skip forex brokers and NFTs for now.'
   };
 
-  window.KITA = { home, courses, guides, path, markets, sources };
+  window.KITA = { home, courses, guides, path, markets, sources, videos };
 })();

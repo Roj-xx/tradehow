@@ -126,7 +126,11 @@
       Object.keys(L).map(k => '<div class="rate"><span>' + L[k] + '</span><span class="dots" role="img" aria-label="' + r.scores[k] + ' of 5">' + [1, 2, 3, 4, 5].map(n => '<i' + (n <= r.scores[k] ? ' class="on"' : '') + '></i>').join('') + '</span></div>').join('') + '</div>').join('');
     return '<h1>Your trading path</h1><div class="stages">' + st + '</div>' + cta + '<h2>Three truths before you start</h2><div class="snap">' + truths + '</div><h2>Which market fits you</h2><div class="cards two">' + rows + '</div><div class="pick">' + K.markets.pick + '</div><p class="cta"><a href="#sources">See all sources</a></p>';
   }
-  const learnV = () => '<h1>Learn</h1><div class="cards two">' + K.courses.map(c => item('#course-' + c.id, c.icon, c.title, c.blurb, '<span class="small num">' + doneCount(c) + ' of ' + c.lessons.length + ' done</span>' + bar(doneCount(c), c.lessons.length))).join('') + '</div>';
+  const ext = svg('<path d="M8 16 16 8M9 8h7v7"/>');
+  const vlink = (v, note) => '<a class="vid" href="' + v.url + '" target="_blank" rel="noopener"><span class="tile">' + ic('play', 24) + '</span><span class="grow"><h3>' + v.title + '</h3><span class="small muted">' + (v.channel ? v.channel + (note ? ' · ' + v.note : '') : (note ? v.note : 'YouTube')) + '</span></span><span class="ext">' + ext + '</span></a>';
+  const videosOf = id => (K.videos || []).filter(v => /^https:\/\//.test(v.url) && v.lessons.includes(id));
+  const learnV = () => '<h1>Learn</h1><div class="cards two">' + K.courses.map(c => item('#course-' + c.id, c.icon, c.title, c.blurb, '<span class="small num">' + doneCount(c) + ' of ' + c.lessons.length + ' done</span>' + bar(doneCount(c), c.lessons.length))).join('') + '</div>' +
+    '<h2>Videos</h2><p class="muted lead">Free videos worth your time. They open in a new tab.</p><div class="cards two">' + (K.videos || []).filter(v => /^https:\/\//.test(v.url)).map(v => vlink(v, 1)).join('') + '</div>';
   const courseV = c => back('#learn', 'Learn') + '<h1>' + c.title + '</h1><p class="muted lead">' + c.blurb + '</p><div class="list">' + c.lessons.map((l, i) => '<a href="#lesson-' + l.id + '"><span class="circ' + (lessonDone(l) ? ' done' + (S.pop === l.id ? ' pop' : '') : '') + '">' + (lessonDone(l) ? tick : i + 1) + '</span><span class="grow" style="flex:1"><h3>' + l.title + '</h3><span class="small muted">' + l.mins + ' min</span></span><span class="muted">' + chevR + '</span></a>').join('') + '</div>';
   const setupV = () => '<h1>Setup</h1><p class="muted lead">Step-by-step guides for the Philippines</p><div class="cards two">' + K.guides.map(g => item('#guide-' + g.id, g.icon, g.title, g.blurb, '<span class="small num">' + guideDone(g) + ' of ' + g.steps.length + ' steps done</span>' + bar(guideDone(g), g.steps.length))).join('') + '</div>';
   const toolsV = () => '<h1>Tools</h1><div class="cards two">' + T.list.map(t => item('#tool-' + t.id, t.icon, t.title, t.blurb)).join('') + '</div>';
@@ -142,7 +146,8 @@
     return '<div class="topbar">' + back('#course-' + c.id, c.title) + '<span class="small muted">Lesson ' + (i + 1) + ' of ' + c.lessons.length + '</span></div><div class="caps" aria-hidden="true">' +
       c.lessons.map((x, j) => '<i class="' + capCls(c, i, j) + '"></i>').join('') + '</div><h1>' + l.title + '</h1>' +
       '<div class="scroller" tabindex="0" role="region" aria-label="Lesson cards">' + cards + '</div><div class="pager" aria-hidden="true">' + l.cards.map(() => '<i></i>').join('') + '</div>' +
-      '<div class="nav2"><button type="button" class="btn" id="prev">Previous</button><button type="button" class="btn btn-primary" id="next">Next</button></div>';
+      '<div class="nav2"><button type="button" class="btn" id="prev">Previous</button><button type="button" class="btn btn-primary" id="next">Next</button></div>' +
+      (videosOf(l.id).length ? '<div class="watch"><h2>Watch</h2>' + videosOf(l.id).map(v => vlink(v)).join('') + '</div>' : '');
   }
   function wireLesson(c, i) {
     const l = c.lessons[i], sc = main.querySelector('.scroller'), cards = [...sc.children], dots = [...main.querySelectorAll('.pager i')];

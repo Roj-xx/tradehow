@@ -38,6 +38,19 @@ const shot = ['lesson-' + K.courses.find(c => c.id === 'risk').lessons.find(l =>
     await sb.click();
     if (await p.evaluate(() => document.activeElement.dataset.step) !== await sb.getAttribute('data-step')) errs.push(tag + ' guide focus lost');
     if (await sb.getAttribute('aria-checked') === was) errs.push(tag + ' guide step did not flip');
+    // videos: Learn lists every one (https, new tab, noopener); a mapped lesson shows its Watch links; trend charts respond to taps and the slider
+    await p.goto(base + '#learn'); await p.reload();
+    const vl = await p.$$eval('a.vid', as => as.map(a => [a.href, a.target, a.rel]));
+    if (vl.length !== K.videos.length || vl.some(x => !x[0].startsWith('https://') || x[1] !== '_blank' || !x[2].includes('noopener'))) errs.push(tag + ' learn videos list wrong');
+    const vlesson = K.videos[0].lessons[0];
+    await p.goto(base + '#lesson-' + vlesson); await p.reload();
+    if ((await p.locator('.watch a.vid').count()) < 1) errs.push(tag + ' lesson without Watch links: ' + vlesson);
+    for (const l of K.courses.find(c => c.id === 'trend').lessons) {
+      await p.goto(base + '#lesson-' + l.id); await p.reload();
+      const segs = p.locator('.viz [data-seg]');
+      for (let i = 0, n = await segs.count(); i < n; i++) { await segs.nth(i).click(); if ((await p.locator('.viz [data-pane]:not([hidden]) .cv').count()) !== 1) errs.push(tag + ' ' + l.id + ' pane ' + i + ' has no chart'); }
+      if (await p.locator('#viz-ma-fast').count()) { await p.locator('#viz-ma-fast').fill('8'); await p.waitForTimeout(150); if (!(await p.locator('.viz-ma .out').innerText()).includes('8-day average')) errs.push(tag + ' ma slider did not redraw'); }
+    }
     // lesson: a store change must not rebuild the scroller
     await p.goto(base + '#lesson-' + L[0].id); await p.reload();
     await p.click('#next'); await p.waitForFunction(() => document.querySelector('.scroller').scrollLeft > 50);

@@ -4,13 +4,13 @@ global.window = global;
 // ---- content ----
 require('../content.js');
 const K = window.KITA;
-const VIS = 'art stat quiz candles anatomy trend sr timeframe volume scoreboard twotraders onepct recovery leverage spread pair sessions emotions loan'.split(' ');
-const ICONS = 'home book wallet tools ask chart clock users scale alert shield coin phone key lock bank globe image brain check flag fire receipt sources'.split(' ');
+const VIS = 'art stat quiz candles anatomy trend sr timeframe volume scoreboard twotraders onepct recovery leverage spread pair sessions emotions loan trendstruct trendline ma srflip breakout range reversal continuation volconfirm mtf'.split(' ');
+const ICONS = 'home book wallet tools ask chart clock users scale alert shield coin phone key lock bank globe image brain check flag fire receipt sources play'.split(' ');
 const TONES = ['blue', 'green', 'red', 'orange', 'gray'];
 const words = s => s.trim().split(/\s+/).length;
 const uniq = (arr, what) => assert.strictEqual(new Set(arr).size, arr.length, 'duplicate ' + what + ' ids');
 
-assert.strictEqual(VIS.length, 19);
+assert.strictEqual(VIS.length, 29);
 for (const [id, s] of Object.entries(K.sources)) {
   assert(s.name && s.note, 'source ' + id);
   assert(s.url.startsWith('https://'), 'source url ' + id);
@@ -36,6 +36,11 @@ const lessons = K.courses.flatMap(c => c.lessons);
 uniq(lessons.map(l => l.id), 'lesson');
 K.courses.forEach(c => { assert(c.title && c.blurb && ICONS.includes(c.icon), 'course ' + c.id); });
 lessons.forEach(l => { assert(l.title && l.mins > 0 && l.cards.length, 'lesson ' + l.id); l.cards.forEach(c => chkCard(c, l.id)); });
+// every trend and styles lesson ends on a quiz; the trend course is not a learn-stage course
+for (const id of ['trend', 'styles']) { const c = K.courses.find(x => x.id === id); assert(c && c.lessons.length >= 10, 'course ' + id); c.lessons.forEach(l => assert.strictEqual(l.cards[l.cards.length - 1].v, 'quiz', 'no closing quiz in ' + l.id)); }
+assert.strictEqual(K.courses.findIndex(c => c.id === 'trend'), K.courses.findIndex(c => c.id === 'charts') + 1);
+assert.strictEqual(K.videos.length, 9); uniq(K.videos.map(v => v.id), 'video');
+K.videos.forEach(v => { assert(v.title && v.note && typeof v.channel === 'string', 'video ' + v.id); assert(v.url.startsWith('https://'), 'video url ' + v.id); assert(v.lessons.length, 'video lessons ' + v.id); v.lessons.forEach(id => assert(lessons.some(l => l.id === id), 'video ' + v.id + ' lesson ' + id)); });
 assert.deepStrictEqual(['basics', 'charts', 'risk'].filter(id => !K.courses.find(c => c.id === id)), []);
 uniq(K.guides.map(g => g.id), 'guide');
 K.guides.forEach(g => {
@@ -60,6 +65,8 @@ require('../visuals.js');
   const all = [...K.home.truths, ...lessons.flatMap(l => l.cards)];
   for (const c of all) { const h = V.render(c); assert(h && h.includes('viz-' + c.v), 'render ' + c.v); }
   for (const k of VIS) assert(all.some(c => c.v === k), 'no card uses ' + k);
+  for (const k of ['trendstruct', 'trendline', 'srflip', 'breakout', 'range', 'reversal', 'continuation', 'volconfirm', 'mtf']) { const h = V.render({ v: k }); assert(h.includes('<svg class="cv"') && h.includes('data-seg'), 'chart ' + k); assert(!/NaN|undefined|Infinity/.test(h), 'bad number in ' + k); }
+  { const h = V.render({ v: 'ma' }); assert(h.includes('Crossed up') && h.includes('Crossed down') && !/NaN|undefined/.test(h), 'ma default crosses'); }
   assert(V.render({ v: 'nope' }).includes('viz'), 'unknown placeholder');
   console.log('visuals: ok');
 }
@@ -68,7 +75,7 @@ require('../visuals.js');
 require('../tools.js');
 {
   const T = window.KitaTools, near = (a, b) => assert(Math.abs(a - b) < 1e-9, a + ' vs ' + b);
-  assert.deepStrictEqual(T.list.map(t => t.id), ['risk', 'scoreboard', 'journal', 'loan']);
+  assert.deepStrictEqual(T.list.map(t => t.id), ['risk', 'scoreboard', 'journal', 'loan', 'coach', 'plan', 'check', 'quiz', 'chart']);
   assert.deepStrictEqual(T.calc.positionSize({ account: 5000, riskPct: 1, entry: 100, stop: 95 }), { riskAmt: 50, units: 10, value: 1000, pctOfAccount: 20 });
   for (const bad of [{ stop: 100 }, { stop: 120 }, { account: 0 }, { riskPct: -1 }, { entry: NaN }]) assert.strictEqual(T.calc.positionSize({ account: 5000, riskPct: 1, entry: 100, stop: 95, ...bad }), null);
   assert.deepStrictEqual(T.calc.expectancy({ winRate: 0.4, avgWin: 200, avgLoss: 100, trades: 100 }), { perTrade: 20, total: 2000, wins: 40, losses: 60 });

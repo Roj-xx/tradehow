@@ -6,6 +6,7 @@
     tools: '<rect x="5" y="3" width="14" height="18" rx="3"/><rect x="8.5" y="6.5" width="7" height="3" rx="1"/><path d="M9 13.5h.01M12 13.5h.01M15 13.5h.01M9 17h.01M12 17h.01M15 17h.01" stroke-width="2.3"/>',
     ask: '<path d="M12 4C7.3 4 3.5 7.2 3.5 11.2c0 2.1 1 4 2.7 5.3L5.5 20l3.7-1.9c.9.2 1.8.3 2.8.3 4.7 0 8.5-3.2 8.5-7.2S16.7 4 12 4z"/><path d="M8.5 11.3h.01M12 11.3h.01M15.5 11.3h.01" stroke-width="2.3"/>',
     chart: '<path d="M4 5v13.5A1.5 1.5 0 0 0 5.5 20H20"/><path d="M7.5 15.5 11 11.5l3 2.5 4.5-6"/><path d="M15.5 7.8h3v3"/>',
+    play: '<circle cx="12" cy="12" r="8.5"/><path d="m10.2 8.8 5 3.2-5 3.2z"/>',
     clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
     users: '<circle cx="9.5" cy="8.5" r="3.2"/><path d="M3.5 19.5c.4-3.2 2.8-5 6-5s5.6 1.8 6 5"/><circle cx="17" cy="9.5" r="2.4"/><path d="M17.5 14.5c2.2.2 3.6 1.7 4 4.5"/>',
     scale: '<path d="M12 4v15.5M7.5 19.5h9M5 7.5h14"/><path d="M5 7.5 2.5 13.5a2.5 2.5 0 0 0 5 0z"/><path d="M19 7.5l-2.5 6a2.5 2.5 0 0 0 5 0z"/>',
@@ -180,6 +181,94 @@
     onepct: (el, v) => { el.querySelector('[data-o=acct]').textContent = P(v.acct); }
   };
 
+
+  // ---- trend lab: candles drawn from small hard-coded price series (waypoints + seeded noise), labelled in place. Prices are made up and unlabelled.
+  const wp = (pts, amp = 1) => Array.from({ length: pts[pts.length - 1][0] + 1 }, (_, i) => { // waypoints stay exact
+    const k = pts.findIndex(p => p[0] >= i), b = pts[k]; if (b[0] === i) return b[1];
+    const a = pts[k - 1]; return +(a[1] + (b[1] - a[1]) * (i - a[0]) / (b[0] - a[0]) + noise(i * 1.7 + a[1]) * amp).toFixed(2);
+  });
+  const flip = s => s.map(p => +(200 - p).toFixed(2));
+  // d: {s: closes, n: slots (default length), vis: candles drawn, line: line instead of candles, pr: extra prices to fit, vol: [heights %],
+  //     ann: ['l',i1,p1,i2,p2,cls,dash] line | ['b',i1,i2,p1,p2,cls] shaded box | ['p',[[i,p]..],cls,dash] polyline | ['d',i,p,cls] dot | ['t',i,p,text,anchor,cls,dyPx] label}
+  const cv = d => {
+    const s = d.s, n = d.n || s.length, vis = d.vis || s.length, all = s.concat(d.pr || []);
+    let hi = Math.max(...all), lo = Math.min(...all); const pad = (hi - lo) * .14; hi += pad; lo -= pad;
+    const X = i => (i + .5) / n * 100, Y = p => (hi - p) / (hi - lo) * 100, r = v => +v.toFixed(2), bw = 100 / n * .6;
+    let back = '', g = '', h = '';
+    if (d.line) g += '<polyline class="px" points="' + s.slice(0, vis).map((p, i) => r(X(i)) + ',' + r(Y(p))).join(' ') + '"/>';
+    else s.slice(0, vis).forEach((c, i) => {
+      const o = i ? s[i - 1] : c - (s[1] - c) * .4, w = (.3 + Math.abs(noise(i * 3 + 5))) * (hi - lo) * .02, top = Math.max(o, c), bot = Math.min(o, c);
+      g += '<g class="' + (c >= o ? 'up' : 'dn') + '"><line x1="' + r(X(i)) + '" x2="' + r(X(i)) + '" y1="' + r(Y(top + w)) + '" y2="' + r(Y(bot - w)) + '"/><rect x="' + r(X(i) - bw / 2) + '" y="' + r(Y(top)) + '" width="' + r(bw) + '" height="' + r(Math.max(.9, Y(bot) - Y(top))) + '" rx=".4"/></g>';
+    });
+    (d.ann || []).forEach(a => {
+      if (a[0] === 'b') back += '<rect class="bx ' + a[5] + '" x="' + r(X(a[1])) + '" y="' + r(Y(a[4])) + '" width="' + r(X(a[2]) - X(a[1])) + '" height="' + r(Y(a[3]) - Y(a[4])) + '"/>';
+      else if (a[0] === 'l') g += '<line class="' + a[5] + (a[6] ? ' dash' : '') + '" x1="' + r(X(a[1])) + '" y1="' + r(Y(a[2])) + '" x2="' + r(X(a[3])) + '" y2="' + r(Y(a[4])) + '"/>';
+      else if (a[0] === 'p') g += '<polyline class="' + a[2] + (a[3] ? ' dash' : '') + '" points="' + a[1].map(q => r(X(q[0])) + ',' + r(Y(q[1]))).join(' ') + '"/>';
+      else if (a[0] === 'd') h += dot(r(X(a[1])), r(Y(a[2])), a[3]);
+      else if (a[0] === 't') { const x = X(a[1]), al = a[4] === 'c' ? (x < 20 ? 'l' : x > 80 ? 'r' : 'c') : a[4]; h += '<span class="lb a' + al + ' ' + (a[5] || '') + '" style="left:' + r(x) + '%;top:' + r(Y(a[2])) + '%;margin-top:' + (a[6] || 0) + 'px">' + a[3] + '</span>'; }
+    });
+    const vol = d.vol ? '<div class="vrow" style="--n:' + n + '">' + d.vol.map((v, i) => '<i class="' + (s[i] >= (i ? s[i - 1] : s[0]) ? 'up' : 'dn') + '" style="height:' + v + '%"></i>').join('') + '</div>' : '';
+    return '<div class="cvw"><div class="plot cvp"><svg class="cv" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">' + back + g + '</svg>' + h + '</div>' + vol + '</div>';
+  };
+  const hl = (p, c = 'mid', n) => ['l', -.5, p, n - .5, p, c, 1]; // full-width level; n = slot count
+  const UP = wp([[0, 100], [4, 106], [8, 102], [13, 114], [17, 108], [22, 121], [25, 117]]), DN = flip(UP), SD = wp([[0, 100], [4, 108], [8, 101], [13, 108.5], [17, 100.5], [22, 108], [25, 104]]);
+  const TL = [[0, 100], [3, 107], [6, 103], [11, 115], [14, 111], [19, 123], [22, 119]], TLU = wp(TL.concat([[27, 130], [29, 128]])), TLB = wp(TL.concat([[25, 127], [27, 120], [29, 112]]));
+  const SRF = wp([[0, 98], [4, 109], [7, 102], [11, 109.6], [14, 103], [18, 109.8], [21, 105], [24, 117], [29, 110.8], [35, 122]]);
+  const BRK = [[0, 100], [4, 109], [7, 103], [11, 109.4], [14, 104], [17, 108.5]], BR1 = wp(BRK.concat([[19, 114], [23, 111], [27, 120]])), BR2 = wp(BRK.concat([[19, 112.5], [20, 108], [24, 101], [27, 96]]));
+  const RG1 = wp([[0, 100], [3, 107.5], [6, 100.5], [10, 107.8], [13, 100.3], [17, 107.6], [20, 100.6], [24, 107.4], [27, 101], [29, 104]]), RG2 = wp([[0, 100], [3, 107.5], [6, 101], [10, 106.8], [13, 101.8], [17, 106.3], [20, 102.6], [23, 105.5], [25, 104.8], [27, 111], [29, 115]]);
+  const DT = wp([[0, 100], [6, 112], [10, 105], [15, 112.3], [19, 104], [21, 101], [26, 96], [29, 93]]), DB = flip(DT), HS = wp([[0, 100], [5, 110], [9, 104], [14, 120], [19, 104.5], [24, 110.5], [28, 104.2], [31, 98], [33, 94]]);
+  const BF = wp([[0, 100], [8, 120], [11, 115], [13, 117.5], [16, 112.5], [18, 114.5], [21, 110.5], [23, 118], [29, 128]]), AT = wp([[0, 100], [4, 114.8], [8, 106], [12, 114.9], [15, 109.5], [19, 114.8], [21, 112.5], [23, 119], [29, 128]]), ST = wp([[0, 100], [3, 113], [6, 104], [9, 111], [12, 106], [15, 109.8], [17, 107.2], [19, 109], [22, 112.5], [29, 120]]);
+  const VB = [[0, 100], [4, 103], [8, 101], [12, 104], [16, 102]], VS = wp(VB.concat([[17, 108], [18, 111], [20, 113], [23, 116]])), VW = wp(VB.concat([[17, 107.5], [18, 108.5], [20, 105], [23, 101]]));
+  const WK = wp([[0, 100], [4, 108], [7, 104], [12, 121], [15, 114], [20, 138], [22, 129], [25, 127]]), DY = wp([[0, 138], [4, 134.5], [7, 136.5], [12, 129], [15, 131], [19, 126], [22, 128], [25, 127]]);
+  const LAB = {
+    trendstruct: [
+      { v: 'up', l: 'Uptrend', d: { s: UP, ann: [['p', [4, 13, 22].map(i => [i, UP[i]]), 'up', 1], ['p', [8, 17].map(i => [i, UP[i]]), 'up', 1], ...[4, 13, 22].map(i => ['d', i, UP[i], 'up']), ...[8, 17].map(i => ['d', i, UP[i], 'up']), ['t', 22, UP[22], 'Higher high', 'r', 'up', -16], ['t', 17, UP[17], 'Higher low', 'c', 'up', 18]] }, cap: 'Each peak and each dip is higher than the one before. Buyers keep winning ground.' },
+      { v: 'down', l: 'Downtrend', d: { s: DN, ann: [['p', [8, 17].map(i => [i, DN[i]]), 'dn', 1], ['p', [4, 13, 22].map(i => [i, DN[i]]), 'dn', 1], ...[4, 13, 22, 8, 17].map(i => ['d', i, DN[i], 'dn']), ['t', 17, DN[17], 'Lower high', 'c', 'dn', -16], ['t', 22, DN[22], 'Lower low', 'r', 'dn', 18]] }, cap: 'Each peak and each dip is lower than the one before. Sellers keep winning ground.' },
+      { v: 'side', l: 'Sideways', d: { s: SD, ann: [hl(108.3, 'mid', 26), hl(100.5, 'mid', 26), ['t', 0, 108.3, 'Ceiling', 'l', 'mid', -14], ['t', 0, 100.5, 'Floor', 'l', 'mid', 14], ['t', 12, 104.4, 'No higher highs or lower lows', 'c', 'mid']] }, cap: 'Price bounces between a floor and a ceiling. No side is winning, so there is no trend to follow.' }],
+    trendline: [
+      { v: 'line', l: 'Trendline', d: { s: TLU, pr: [97], ann: [['l', 6, 103, 29.5, 126.5, 'acc'], ...[6, 14, 22].map(i => ['d', i, TLU[i], 'acc']), ...[6, 14, 22].map(i => ['t', i, TLU[i], 'Touch', 'c', 'acc', 18])] }, cap: 'The line touches three dips that held. Each touch makes more traders watch it.' },
+      { v: 'chan', l: 'Channel', d: { s: TLU, pr: [97, 133.5], ann: [['l', 6, 103, 29.5, 126.5, 'acc'], ['l', 3, 107, 29.5, 133.5, 'acc', 1], ['t', 3, 107, 'Channel top', 'l', 'acc', -16], ['t', 29, 126.5, 'Trendline', 'r', 'acc', 20]] }, cap: 'A parallel line along the highs makes a channel. Price often moves between the two lines.' },
+      { v: 'brk', l: 'Break', d: { s: TLB, pr: [97], ann: [['l', 6, 103, 29.5, 126.5, 'acc'], ['d', 27, TLB[27], 'dn'], ['t', 27, TLB[27], 'Closes below<br>the line', 'r', 'dn', 28]] }, cap: 'A close below the line warns the uptrend may be over. It can also be a fake. Wait for confirmation.' }],
+    srflip: [
+      { v: 'a', l: 'Holds as resistance', d: { s: SRF, n: 36, vis: 21, ann: [['b', -.5, 35.5, 108.8, 111.2, 'dn'], ['t', 0, 111.2, 'Resistance: sellers turn price back', 'l', 'dn', -14], ...[4, 11, 18].map(i => ['d', i, SRF[i], 'dn'])] }, cap: 'Three times price reached this level and turned back. Sellers defend it.' },
+      { v: 'b', l: 'Breaks out', d: { s: SRF, n: 36, vis: 26, ann: [['b', -.5, 35.5, 108.8, 111.2, 'dn'], ['d', 24, SRF[24], 'up'], ['t', 24, SRF[24], 'Closes above', 'r', 'up', -18]] }, cap: 'Price closes clearly above the old ceiling. Buyers have won this level, for now.' },
+      { v: 'c', l: 'Becomes support', d: { s: SRF, n: 36, ann: [['b', -.5, 35.5, 108.8, 111.2, 'up'], ['t', 0, 111.2, 'Old resistance', 'l', 'mid', -14], ['d', 29, SRF[29], 'up'], ['t', 29, SRF[29], 'Retest holds', 'c', 'up', 30]] }, cap: 'Price comes back to the old ceiling and bounces. The ceiling has become a floor.' }],
+    breakout: [
+      { v: 'real', l: 'Real breakout', d: { s: BR1, ann: [hl(110, 'mid', 28), ['t', 0, 110, 'Resistance', 'l', 'mid', -14], ['d', 19, BR1[19], 'up'], ['t', 19, BR1[19], 'Closes above', 'r', 'up', -18], ['d', 23, BR1[23], 'up'], ['t', 23, BR1[23], 'Retest holds', 'c', 'up', 20]] }, cap: 'Price closes above the level, dips back to test it, holds, and keeps rising.' },
+      { v: 'fake', l: 'Fake breakout', d: { s: BR2, ann: [hl(110, 'mid', 28), ['t', 0, 110, 'Resistance', 'l', 'mid', -14], ['d', 19, BR2[19], 'warn'], ['t', 19, BR2[19], 'Pokes above', 'r', 'warn', -18], ['d', 20, BR2[20], 'dn'], ['t', 21, BR2[20], 'Closes back inside', 'l', 'dn', 20]] }, cap: 'Price pokes through, then closes back inside. Traders who bought the break are trapped.' }],
+    range: [
+      { v: 'in', l: 'Inside the range', d: { s: RG1, ann: [['b', -.5, 29.5, 100.4, 107.6, 'mid'], ['t', 15, 107.6, 'Range top: sellers step in', 'c', 'dn', -15], ['t', 15, 100.4, 'Range bottom: buyers step in', 'c', 'up', 16], ['t', 15, 104, 'Middle: no edge', 'c', 'mid']] }, cap: 'Price keeps bouncing between the same floor and ceiling. The middle is a poor place to trade.' },
+      { v: 'out', l: 'Range ends', d: { s: RG2, ann: [['b', -.5, 29.5, 100.8, 107.4, 'mid'], ['d', 27, RG2[27], 'up'], ['t', 27, RG2[27], 'Closes above<br>the top', 'r', 'up', -26], ['t', 15, 104, 'Swings tighten', 'c', 'mid']] }, cap: 'Swings often shrink before the break. It can go up or down, and early breaks are often fake.' }],
+    reversal: [
+      { v: 'dt', l: 'Double top', d: { s: DT, ann: [['l', 10, 105, 29.5, 105, 'warn', 1], ['d', 6, DT[6], 'dn'], ['d', 15, DT[15], 'dn'], ['t', 6, DT[6], 'Top', 'c', 'dn', -15], ['t', 15, DT[15], 'Top', 'c', 'dn', -15], ['t', 25, 105, 'Neckline', 'r', 'warn', -14], ['d', 19, DT[19], 'dn'], ['t', 19, DT[19], 'Neckline breaks', 'c', 'dn', 28]] }, cap: 'Price fails twice at the same high. When it closes below the dip between, sellers have taken over.' },
+      { v: 'db', l: 'Double bottom', d: { s: DB, ann: [['l', 10, 95, 29.5, 95, 'warn', 1], ['d', 6, DB[6], 'up'], ['d', 15, DB[15], 'up'], ['t', 6, DB[6], 'Bottom', 'c', 'up', 15], ['t', 15, DB[15], 'Bottom', 'c', 'up', 15], ['t', 25, 95, 'Neckline', 'r', 'warn', 14], ['d', 19, DB[19], 'up'], ['t', 19, DB[19], 'Neckline breaks', 'c', 'up', -28]] }, cap: 'Price fails twice at the same low. A close above the rally between suggests buyers are taking over.' },
+      { v: 'hs', l: 'Head and shoulders', d: { s: HS, ann: [['l', 9, 104.3, 33.5, 104.3, 'warn', 1], ['d', 5, HS[5], 'dn'], ['d', 14, HS[14], 'dn'], ['d', 24, HS[24], 'dn'], ['t', 5, HS[5], 'Left shoulder', 'c', 'dn', -15], ['t', 14, HS[14], 'Head', 'c', 'dn', -15], ['t', 24, HS[24], 'Right shoulder', 'c', 'dn', -15], ['t', 33, 104.3, 'Neckline', 'r', 'warn', -14], ['d', 29, HS[29], 'dn'], ['t', 29, HS[29], 'Break', 'c', 'dn', 18]] }, cap: 'A peak, a higher peak, then a lower one. A close below the neckline is the signal traders wait for.' }],
+    continuation: [
+      { v: 'flag', l: 'Bull flag', d: { s: BF, pr: [96], ann: [['l', 8, 120, 21.5, 113.2, 'acc'], ['l', 11, 115, 21.5, 110.2, 'acc'], ['t', 0, 121, 'Pole: sharp rise', 'l', 'mid'], ['t', 15, 106, 'Flag: small drift down', 'c', 'acc'], ['d', 23, BF[23], 'up'], ['t', 23, BF[23], 'Breakout', 'r', 'up', -18]] }, cap: 'A sharp rise, a small pause that drifts down, then a break upward. The pause is the flag.' },
+      { v: 'asc', l: 'Ascending triangle', d: { s: AT, pr: [96], ann: [['l', 4, 115, 22.5, 115, 'dn'], ['l', 8, 106, 22.5, 112.8, 'up'], ['t', 12, 115, 'Flat top', 'c', 'dn', -15], ['t', 14, 106, 'Rising lows', 'c', 'up', 18], ['d', 23, AT[23], 'up'], ['t', 23, AT[23], 'Breakout', 'r', 'up', -18]] }, cap: 'Sellers hold a flat ceiling while buyers pay more each dip. Pressure builds under the ceiling.' },
+      { v: 'sym', l: 'Symmetrical triangle', d: { s: ST, pr: [96], ann: [['l', 3, 113, 21.5, 108.3, 'dn'], ['l', 6, 104, 21.5, 108.5, 'up'], ['t', 7, 113, 'Highs fall', 'c', 'dn', -14], ['t', 9, 103, 'Lows rise', 'c', 'up', 14], ['d', 22, ST[22], 'up'], ['t', 22, ST[22], 'Breakout', 'r', 'up', -18]] }, cap: 'Highs fall and lows rise until price is squeezed. It can break either way. Wait for a close outside.' }],
+    volconfirm: [
+      { v: 'hi', l: 'Big volume', d: { s: VS, vol: [28, 22, 26, 20, 24, 28, 22, 26, 20, 24, 28, 22, 26, 20, 24, 28, 30, 100, 82, 60, 52, 44, 40, 36], ann: [hl(105.2, 'mid', 24), ['d', 17, VS[17], 'up'], ['t', 16, VS[17], 'Breakout on big volume:<br>many traders agree', 'r', 'up', -22]] }, cap: 'The jump above the range comes with far more trading than usual. More traders joined the move.' },
+      { v: 'lo', l: 'Thin volume', d: { s: VW, vol: [28, 22, 26, 20, 24, 28, 22, 26, 20, 24, 28, 22, 26, 20, 24, 28, 30, 34, 26, 24, 24, 26, 30, 32], ann: [hl(105.2, 'mid', 24), ['d', 17, VW[17], 'warn'], ['t', 16, VW[17], 'Breakout on thin volume:<br>few traders agree', 'r', 'warn', -22]] }, cap: 'The same jump with little trading behind it. It faded and price fell back into the range.' }],
+    mtf: [
+      { v: 'w', l: 'Weekly chart', d: { s: WK, ann: [['b', 19.5, 25.5, 124, 141, 'warn'], ['t', 3, 116, 'Big picture: higher highs,<br>higher lows', 'l', 'up'], ['t', 22.5, 143, 'Zoom in here', 'r', 'warn', -4]] }, cap: 'Zoomed out, the trend is up. The last few weeks are just a dip inside it.' },
+      { v: 'd', l: 'Zoomed in (daily)', d: { s: DY, ann: [['p', [7, 15, 22].map(i => [i, DY[i]]), 'dn', 1], ['p', [4, 12, 19].map(i => [i, DY[i]]), 'dn', 1], ['t', 15, DY[15], 'Lower highs,<br>lower lows', 'c', 'dn', -24]] }, cap: 'Up close the same weeks look like a downtrend. Only the bigger chart shows it is a pullback.' }]
+  };
+  const labViz = k => wrap(k, seg(LAB[k].map(m => [m.v, m.l]), LAB[k][0].v) + LAB[k].map(m => pane(m.v, LAB[k][0].v, cv(m.d) + '<p class="small cap">' + m.cap + '</p>')).join(''));
+  // moving averages: price + two averages, slider sets the fast period (slow = 2.5x), crossovers marked
+  const MAD = wp([[0, 135], [30, 118], [56, 96], [88, 142], [102, 132], [119, 100]], 3);
+  const sma = (s, k) => s.map((_, i) => i < k - 1 ? null : s.slice(i - k + 1, i + 1).reduce((a, b) => a + b, 0) / k);
+  OUT.ma = v => {
+    const f = v.fast, sl = Math.round(f * 2.5), a = sma(MAD, f), b = sma(MAD, sl), pts = m => m.map((p, i) => p == null ? null : [i, p]).filter(Boolean), ann = [['p', pts(b), 'warn'], ['p', pts(a), 'acc']];
+    let last = 0, n = 0;
+    for (let i = 1; i < MAD.length; i++) {
+      if (a[i] == null || b[i] == null || a[i - 1] == null || b[i - 1] == null || (a[i] > b[i]) === (a[i - 1] > b[i - 1])) continue;
+      const up = a[i] > b[i], seg2 = MAD.slice(last, i + 1), t = last + seg2.indexOf(up ? Math.min(...seg2) : Math.max(...seg2)); n++; last = i;
+      ann.push(['d', t, MAD[t], 'mid'], ['t', t, MAD[t], 'Turn', 'c', 'mid', up ? 16 : -16], ['d', i, a[i], up ? 'up' : 'dn'], ['t', i, a[i], up ? 'Crossed up<br>(late)' : 'Crossed down<br>(late)', 'c', up ? 'up' : 'dn', up ? 28 : -28]);
+    }
+    return cv({ s: MAD, line: 1, ann }) + '<div class="small"><span class="key acc"></span> ' + f + '-day average (fast) <span class="key warn"></span> ' + sl + '-day average (slow)</div><p class="small cap">' + (n ? 'The averages crossed ' + n + (n > 1 ? ' times' : ' time') + ', each well after the real turn. ' : 'No cross with these settings. ') + (f > 15 ? 'Slower averages are smoother, but later.' : 'Faster averages react sooner, but give more false alarms.') + '</p>';
+  };
+
   const R = {
     art(c) {
       const t = { blue: 'accent', green: 'up', red: 'down', orange: 'warn', gray: 'ink2' }[c.tone] || 'ink2';
@@ -280,6 +369,11 @@
     }
   };
 
+  Object.keys(LAB).forEach(k => { R[k] = () => labViz(k); });
+  R.ma = () => wrap('ma', slider('viz-ma-fast', 'Fast average: <b data-o="fast">20</b> days · slow: <b data-o="slow">50</b>', 5, 30, 1, 20, 'data-k="fast"') + '<div class="out">' + OUT.ma({ fast: 20 }) + '</div>', 'data-raw="1"');
+  readers.ma = el => ({ fast: +el.querySelector('[data-k=fast]').value });
+  readouts.ma = (el, v) => { el.querySelector('[data-o=fast]').textContent = v.fast; el.querySelector('[data-o=slow]').textContent = Math.round(v.fast * 2.5); };
+
   const keyOf = el => (el.className.match(/viz-(\w+)/) || [])[1];
   function mount(root) {
     if (!root || root.dataset.kvMounted) return;
@@ -307,7 +401,9 @@
         viz._raf = 0;
         const k = keyOf(viz), v = readers[k](viz);
         if (readouts[k]) readouts[k](viz, v);
-        const out = viz.querySelector('.out'), old = out.textContent, t = document.createElement('div');
+        const out = viz.querySelector('.out');
+        if (viz.dataset.raw) { out.innerHTML = OUT[k](v); return; } // charts: redrawn whole (morph only handles plain HTML)
+        const old = out.textContent, t = document.createElement('div');
         t.innerHTML = OUT[k](v); morph(out, t); fx.count(out, old);
       });
     });
