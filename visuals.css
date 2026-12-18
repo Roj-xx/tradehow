@@ -63,7 +63,7 @@
 .viz .tr{display:flex;flex-direction:column;gap:8px;background:var(--card2);border-radius:16px;padding:12px}
 .viz .trk{height:12px;background:var(--card2);border-radius:99px;overflow:hidden}
 .viz .trk.tall{height:24px}
-.viz .trk i{display:block;height:100%;border-radius:99px;background:currentColor;min-width:4px}
+.viz .trk i{display:block;width:100%;height:100%;border-radius:99px;background:currentColor;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
 .viz .bar{display:flex;flex-direction:column;gap:4px}
 .viz .msg{font-size:17px;font-weight:600}
 .viz .rr{display:grid;grid-template-columns:48px 1fr 56px;align-items:center;gap:8px}
@@ -87,6 +87,7 @@
 .viz .statn{font-weight:700;line-height:1;letter-spacing:-.03em;text-align:center;max-width:100%}
 .viz .statn.l{font-size:52px}.viz .statn.m{font-size:36px}.viz .statn.s{font-size:28px}
 .viz .ring{flex:none;overflow:visible}
+.viz .rings{display:flex;align-items:center;justify-content:center;gap:16px}.viz .rg{display:flex;flex-direction:column;align-items:center;gap:8px}.viz .rg b{font-size:28px;line-height:1;letter-spacing:-.02em}
 .viz .ring circle{fill:none;stroke-linecap:round}
 .viz .ring .trk{stroke:color-mix(in srgb,var(--ink2) 18%,transparent)}
 .viz .ring .arc{stroke:var(--accent);transform:rotate(-90deg);transform-origin:48px 48px;stroke-dasharray:var(--v) 100}

@@ -145,3 +145,13 @@ a,button,input,select,textarea,summary,[role=checkbox]{touch-action:manipulation
 /* below-the-fold home blocks are skipped until near the screen */
 .mk,.pick{content-visibility:auto;contain-intrinsic-size:auto 180px}
 @media (prefers-reduced-motion:reduce){.tabs{-webkit-backdrop-filter:none;backdrop-filter:none}}
+
+/* empty progress track: no stub */
+.item .bar i.z{opacity:0}
+/* route change: only #main cross-fades and slides up; the nav stays put (set up by app.js only when motion is allowed) */
+.vt #main{view-transition-name:main}
+.vt::view-transition-old(root),.vt::view-transition-new(root){animation:none}
+.vt::view-transition-old(main){animation:vtout .12s ease-in both}
+.vt::view-transition-new(main){animation:vtin .2s cubic-bezier(.2,.8,.2,1) both}
+@keyframes vtout{to{opacity:0}}
+@keyframes vtin{from{opacity:0;transform:translateY(10px)}}

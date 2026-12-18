@@ -153,7 +153,7 @@
   function cleanup(el) { if (el._tUn) { el._tUn(); el._tUn = null; } if (el._tAb) { el._tAb.abort(); el._tAb = null; } }
   function render(id, el) { cleanup(el); el._tAb = new AbortController(); (tools[id] || (() => { el.textContent = 'Unknown tool.'; }))(el); }
 
-  const PROMPT = "You are a patient tutor for an absolute beginner in the Philippines who is learning trading. Answer in plain words in under 120 words. Use pesos in examples. Never recommend buying any specific coin or stock. Mention the risk when relevant. If the question needs current facts (licences, prices, news), say so and suggest checking the BSP and SEC websites.\n\nQuestion: ";
+  const PROMPT = "You are a patient tutor for an absolute beginner in the Philippines who is learning trading. Answer in plain words in under 120 words. Use pesos in examples. Never recommend buying any specific coin or stock. Mention the risk when relevant. If the question needs current facts (licenses, prices, news), say so and suggest checking the BSP and SEC websites.\n\nQuestion: ";
   const history = [];
   function renderAsk(el) {
     cleanup(el);

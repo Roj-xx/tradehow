@@ -42,14 +42,14 @@
     alert: '<circle class="bgd" cx="100" cy="76" r="58"/><path class="a s sa w10" d="M100 36 54 114h92z"/><path class="s so w7" d="M100 66v26"/><circle class="o" cx="100" cy="103" r="4.5"/><g class="s sb w3 pl"><path d="M38 66q-8 14 0 28M24 58q-14 22 0 44M162 66q8 14 0 28M176 58q14 22 0 44"/></g>',
     shield: '<path class="s sn w2" style="opacity:.45" d="M24 34h152M24 62h152M24 90h152M24 118h152M40 20v118M80 20v118M120 20v118M160 20v118"/><path class="a" d="M100 24l46 16v36c0 28-18 46-46 56-28-10-46-28-46-56V40z"/><path class="b" d="M100 24l46 16v36c0 28-18 46-46 56z" style="opacity:.55"/><path class="s so w8 p" style="--d:2" d="m78 78 16 16 30-32"/><g class="s sb w2"><path d="M164 24v10M159 29h10M30 112v8M26 116h8"/></g>',
     coin: '<circle class="bgd" cx="100" cy="76" r="60"/><g class="p" style="--d:1"><path class="b" d="M26 112v10a28 10 0 0 0 56 0v-10z"/><ellipse class="a" cx="54" cy="112" rx="28" ry="10"/><path class="b" d="M26 100v10a28 10 0 0 0 56 0v-10z"/><ellipse class="a" cx="54" cy="100" rx="28" ry="10"/><path class="b" d="M26 88v10a28 10 0 0 0 56 0V88z"/><ellipse class="a" cx="54" cy="88" rx="28" ry="10"/></g><g class="fl"><circle class="y" cx="124" cy="68" r="38"/><circle class="s so w2" cx="124" cy="68" r="29"/><text class="o tx" x="124" y="70" style="font-size:40px">₱</text><path class="s sw w3" style="opacity:.5" d="M100 46a30 30 0 0 1 14-12"/></g>',
-    phone: '<circle class="bgd" cx="100" cy="76" r="60"/><rect class="a" x="62" y="14" width="76" height="124" rx="16"/><rect class="w" x="67" y="19" width="66" height="114" rx="12"/><rect class="a" x="90" y="23" width="20" height="5" rx="2.5"/><rect class="b" x="74" y="34" width="26" height="5" rx="2.5"/><rect class="c p" style="--d:1" x="74" y="46" width="52" height="42" rx="9"/><rect class="n" x="80" y="52" width="22" height="4" rx="2"/><path class="s su w3" d="M80 80l9-8 8 4 10-12 10-1"/><rect class="u p" style="--d:3" x="74" y="98" width="52" height="24" rx="12"/><rect class="o" x="88" y="108" width="24" height="5" rx="2.5"/><g class="fl"><circle class="u" cx="146" cy="42" r="12"/><circle class="s sw w2" cx="146" cy="42" r="12"/>' + '<path class="s so w2" d="m140.5 42 4 4 7-8"/></g>',
+    phone: '<circle class="bgd" cx="100" cy="76" r="60"/><rect class="a" x="62" y="14" width="76" height="124" rx="16"/><rect class="w" x="67" y="19" width="66" height="114" rx="12"/><rect class="a" x="90" y="23" width="20" height="5" rx="2.5"/><rect class="b" x="74" y="34" width="26" height="5" rx="2.5"/><rect class="c p" style="--d:1" x="74" y="46" width="52" height="42" rx="9"/><rect class="n" x="80" y="52" width="22" height="4" rx="2"/><path class="s su w3" d="M80 80l9-8 8 4 10-12 10-1"/><rect class="u p" style="--d:3" x="74" y="98" width="52" height="24" rx="12"/><rect class="o" x="88" y="108" width="24" height="5" rx="2.5"/><g class="fl">@B(146,42,12,u)@</g>',
     key: '<circle class="bgd" cx="100" cy="76" r="58"/><circle class="s sb w5" cx="64" cy="48" r="22"/><g class="p fl"><circle class="a" cx="72" cy="78" r="26"/><circle class="w" cx="64" cy="78" r="8"/><rect class="a" x="90" y="72" width="64" height="12" rx="6"/><rect class="a" x="130" y="82" width="10" height="16" rx="3"/><rect class="a" x="146" y="82" width="10" height="11" rx="3"/></g><rect class="w" x="44" y="112" width="112" height="24" rx="12"/><g class="a"><circle cx="66" cy="124" r="4"/><circle cx="83" cy="124" r="4"/><circle cx="100" cy="124" r="4"/></g><g class="b"><circle cx="117" cy="124" r="4"/><circle cx="134" cy="124" r="4"/></g>',
     lock: '<circle class="bgd" cx="100" cy="76" r="58"/><path class="s sa w10" d="M76 62V48a24 24 0 0 1 48 0v14"/><rect class="a" x="58" y="60" width="84" height="56" rx="14"/><circle class="o" cx="100" cy="82" r="8"/><rect class="o" x="96.5" y="86" width="7" height="16" rx="3.5"/><rect class="w" x="48" y="124" width="104" height="20" rx="10"/><g class="a"><circle cx="70" cy="134" r="3.5"/><circle cx="85" cy="134" r="3.5"/><circle cx="100" cy="134" r="3.5"/></g><g class="b"><circle cx="115" cy="134" r="3.5"/><circle cx="130" cy="134" r="3.5"/></g>',
-    bank: '<circle class="bgd" cx="100" cy="76" r="60"/><path class="a s sa w6" d="M100 30 40 58h120z"/><circle class="w" cx="100" cy="48" r="6"/><rect class="b" x="40" y="60" width="120" height="8" rx="3"/><g class="w"><rect x="50" y="72" width="16" height="38" rx="4"/><rect x="76" y="72" width="16" height="38" rx="4"/><rect x="108" y="72" width="16" height="38" rx="4"/><rect x="134" y="72" width="16" height="38" rx="4"/></g><rect class="b" x="40" y="110" width="120" height="8" rx="3"/><rect class="a" x="32" y="118" width="136" height="10" rx="4"/><g class="p fl" style="--d:3"><circle class="u" cx="152" cy="104" r="17"/><circle class="s sw w3" cx="152" cy="104" r="17"/><path class="s so w3" d="m144 104 6 6 11-12"/></g>',
+    bank: '<circle class="bgd" cx="100" cy="76" r="60"/><path class="a s sa w6" d="M100 30 40 58h120z"/><circle class="w" cx="100" cy="48" r="6"/><rect class="b" x="40" y="60" width="120" height="8" rx="3"/><g class="w"><rect x="50" y="72" width="16" height="38" rx="4"/><rect x="76" y="72" width="16" height="38" rx="4"/><rect x="108" y="72" width="16" height="38" rx="4"/><rect x="134" y="72" width="16" height="38" rx="4"/></g><rect class="b" x="40" y="110" width="120" height="8" rx="3"/><rect class="a" x="32" y="118" width="136" height="10" rx="4"/><g class="p fl" style="--d:3">@B(152,104,17,u)@</g>',
     globe: '<circle class="bgd" cx="100" cy="76" r="60"/><circle class="w" cx="100" cy="76" r="44"/><path class="a" d="M70 60C76 50 92 48 98 56c6 8-2 14-8 20-6 8 0 16-8 22-8-2-16-12-16-22 0-6 0-12 4-16zM110 62c10-4 22 2 24 12s-8 16-16 14c-8-4-12-18-8-26z"/><g class="s sa w2"><ellipse cx="100" cy="76" rx="18" ry="44"/><path d="M56 76h88"/></g><ellipse class="s sb w2" cx="100" cy="76" rx="68" ry="16" style="transform:rotate(-24deg);transform-origin:100px 76px;stroke-dasharray:2 7"/><g class="fl"><circle class="y" cx="152" cy="42" r="14"/><path class="s so w2" d="M152 34v8l5 3"/></g>',
     image: '<circle class="bgd" cx="100" cy="76" r="60"/><rect class="w" x="36" y="26" width="128" height="94" rx="14"/><rect class="c" x="46" y="36" width="108" height="62" rx="8"/><circle class="y" cx="70" cy="56" r="8"/><path class="a" d="M46 90 80 62l24 20 20-16 30 26v0a8 8 0 0 1-8 8H54a8 8 0 0 1-8-8z"/><rect class="b" x="48" y="106" width="44" height="5" rx="2.5"/><g class="p fl" style="--d:3"><circle class="a" cx="152" cy="116" r="19"/><circle class="s sw w3" cx="152" cy="116" r="19"/><path class="s so w2" d="m152 106 8 5v10l-8 5-8-5v-10z"/></g>',
     brain: '<circle class="bgd" cx="100" cy="76" r="60"/><path class="w" d="M70 128v-16C56 104 50 90 52 72c4-24 24-40 48-40 26 0 46 16 46 40 0 12-6 22-16 28v28z"/><path class="s sa w3" d="M70 128v-16C56 104 50 90 52 72c4-24 24-40 48-40 26 0 46 16 46 40 0 12-6 22-16 28v28" style="stroke-opacity:.9"/><path class="s sn w2" d="M100 44v56" style="stroke-dasharray:2 5"/><g class="s sb w3"><path d="M66 60q8-6 14 0t14 0M66 74q8-6 14 0t14 0M66 88q8-6 14 0t14 0"/></g><path class="d p" style="--d:2" d="m118 48-10 16h10l-8 20 20-26h-11l8-10z"/>',
-    check: '<circle class="bgd" cx="100" cy="76" r="60"/><rect class="w" x="42" y="24" width="116" height="100" rx="14"/><g class="p" style="--d:1"><circle class="u" cx="64" cy="50" r="9"/>' + '<path class="s so w2" d="m60 50 3 3 6-6"/></g><g class="p" style="--d:2"><circle class="u" cx="64" cy="76" r="9"/><path class="s so w2" d="m60 76 3 3 6-6"/></g><circle class="s sn w2" cx="64" cy="102" r="8"/><g class="b"><rect x="82" y="47" width="56" height="6" rx="3"/><rect x="82" y="73" width="44" height="6" rx="3"/><rect x="82" y="99" width="50" height="6" rx="3"/></g><g class="p fl" style="--d:3"><circle class="a" cx="152" cy="116" r="18"/><circle class="s sw w3" cx="152" cy="116" r="18"/><path class="s so w3" d="m144 116 6 6 10-12"/></g>',
+    check: '<circle class="bgd" cx="100" cy="76" r="60"/><rect class="w" x="42" y="24" width="116" height="100" rx="14"/><g class="p" style="--d:1"><circle class="u" cx="64" cy="50" r="9"/>' + '<path class="s so w2" d="m60 50 3 3 6-6"/></g><g class="p" style="--d:2"><circle class="u" cx="64" cy="76" r="9"/><path class="s so w2" d="m60 76 3 3 6-6"/></g><circle class="s sn w2" cx="64" cy="102" r="8"/><g class="b"><rect x="82" y="47" width="56" height="6" rx="3"/><rect x="82" y="73" width="44" height="6" rx="3"/><rect x="82" y="99" width="50" height="6" rx="3"/></g><g class="p fl" style="--d:3">@B(152,116,18,a)@</g>',
     flag: '<circle class="bgd" cx="100" cy="76" r="60"/><path class="b" d="M34 126Q100 80 166 126z"/><rect class="a" x="95" y="26" width="6" height="86" rx="3"/><path class="a p" style="--d:2" d="M101 30h46l-10 16 10 16h-46z"/><path class="s so w2" style="opacity:.55" d="M110 46h22"/><ellipse class="a" cx="98" cy="114" rx="14" ry="4" style="opacity:.35"/><g class="s sb w2"><path d="M40 36v8M36 40h8M162 104v8M158 108h8"/></g>',
     fire: '<circle class="bgd" cx="100" cy="76" r="60"/><rect class="w" x="30" y="84" width="140" height="52" rx="14"/><path class="s sd w4 p" style="--d:2" d="M44 96l26 6 18-4 28 18 22-4 18 10"/><circle class="d" cx="154" cy="122" r="5"/><g transform="translate(100 18) scale(.84) translate(-100 -20)" class="fl"><path class="a" d="M100 20c6 18 30 30 28 52-2 20-16 28-28 28S72 90 72 72c0-14 10-20 14-32 6 6 8 10 8 16 4-10 4-24 6-36z"/><path class="b" d="M100 56c4 10 14 16 12 26-1 10-6 14-12 14s-11-6-11-14c0-8 7-14 11-26z"/></g>',
     receipt: '<circle class="bgd" cx="100" cy="76" r="60"/><g transform="rotate(-4 100 76)"><path class="w" d="M56 22h88v100l-7 8-7-8-7 8-7-8-7 8-7-8-7 8-7-8-7 8-7-8-7 8-7-8z"/><g class="b"><rect x="68" y="42" width="38" height="5" rx="2.5"/><rect x="68" y="56" width="30" height="5" rx="2.5"/><rect x="68" y="70" width="34" height="5" rx="2.5"/></g><g class="a" style="opacity:.55"><rect x="118" y="42" width="14" height="5" rx="2.5"/><rect x="118" y="56" width="14" height="5" rx="2.5"/><rect x="118" y="70" width="14" height="5" rx="2.5"/></g><path class="s sn w2" d="M68 88h64" style="stroke-dasharray:3 5"/><rect class="a" x="68" y="98" width="28" height="8" rx="4"/><rect class="a" x="112" y="98" width="20" height="8" rx="4"/></g><g class="fl"><circle class="y" cx="150" cy="38" r="14"/><text class="o tx" x="150" y="39" style="font-size:15px">₱</text></g>',
@@ -57,7 +57,14 @@
   };
   SCENES.sources = SCENES.sources.replace('ICON_SOURCES', ICONS.sources);
   SCENES.fallback = SCENES.chart;
-  const scene = name => '<svg class="scene" viewBox="0 0 200 150" preserveAspectRatio="xMidYMid meet" aria-hidden="true">' + (SCENES[name] || SCENES.fallback) + '</svg>';
+  // badge: a check on calm tones; a "!" (warning colours) on red and orange so scam cards never read as "safe"
+  // other ticks (shield, checklist rows) also become a "!" / dashes on warning tones
+  const warnFix = (t, tone) => tone === 'red' || tone === 'orange' ? t.replace('d="m78 78 16 16 30-32"', 'd="M100 60v28M100 104h.01"').replace(/d="m60 (50|76) 3 3 6-6"/g, 'd="M60 $1h8"') : t;
+  const scene = (name, tone) => '<svg class="scene" viewBox="0 0 200 150" preserveAspectRatio="xMidYMid meet" aria-hidden="true">' + warnFix(SCENES[name] || SCENES.fallback, tone).replace(/@B\((\d+),(\d+),(\d+),(\w)\)@/g, (m, x, y, r, c) => {
+    const k = r / 12, w = 'style="stroke-width:' + (2 * k).toFixed(1) + 'px"', warn = tone === 'red' || tone === 'orange', f = warn ? (tone === 'red' ? 'style="fill:var(--downBadge)"' : 'class="y"') : 'class="' + c + '"';
+    return '<circle ' + f + ' cx="' + x + '" cy="' + y + '" r="' + r + '"/><circle class="s sw w3" cx="' + x + '" cy="' + y + '" r="' + r + '"/>' +
+      (warn ? '<path class="s so" ' + w + ' d="M' + x + ' ' + (y - r * .42) + 'v' + r * .5 + 'M' + x + ' ' + (+y + r * .4) + 'h.01"/>' : '<path class="s so" ' + w + ' d="m' + (x - 5.5 * k) + ' ' + y + ' ' + 4 * k + ' ' + 4 * k + ' ' + 7 * k + ' ' + -8 * k + '"/>');
+  }) + '</svg>';
 
   // motion helpers: transform/opacity only, every one a no-op under prefers-reduced-motion
   const calm = () => typeof matchMedia === 'undefined' || matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -75,18 +82,34 @@
       if (!el) return;
       const id = el._fx = (el._fx || 0) + 1; el.removeAttribute('aria-busy');
       const nodes = [], w = document.createTreeWalker(el, 4); while (w.nextNode()) nodes.push(w.currentNode);
-      const fin = nodes.map(n => n.data), a = (oldText || '').match(NUM) || [], b = fin.join('').match(NUM) || [];
-      if (calm() || !b.length || a.length !== b.length || a.every((x, i) => x === b[i])) return;
+      const fin = nodes.map(n => n.data), a = (oldText || '').match(NUM) || [], nb = fin.reduce((n, t) => n + (t.match(NUM) || []).length, 0);
+      if (calm() || !nb || a.length !== nb) return;
+      let q = 0; // parse once: per text node, its literal pieces and its numbers (from, change, decimals, grouping)
+      const parts = fin.map(t => { const lit = t.split(NUM), nums = (t.match(NUM) || []).map(b => { const from = parseFloat(a[q++].replace(/,/g, '')), to = parseFloat(b.replace(/,/g, '')); return { from, d: to - from, f: (b.split('.')[1] || '').length, g: b.includes(',') }; }); return { lit, nums }; });
+      if (parts.every(p => p.nums.every(m => !m.d))) return;
       const t0 = performance.now(); el.setAttribute('aria-busy', 'true'); // keeps screen readers quiet until the final value
       const step = now => {
         if (el._fx !== id) return;
-        const k = Math.min(1, (now - t0) / 280), e = 1 - Math.pow(1 - k, 3); let j = 0;
-        nodes.forEach((n, i) => { n.data = k >= 1 ? fin[i] : fin[i].replace(NUM, () => { const x = j++, f = (b[x].split('.')[1] || '').length, v = parseFloat(a[x].replace(/,/g, '')) + (parseFloat(b[x].replace(/,/g, '')) - parseFloat(a[x].replace(/,/g, ''))) * e; return v.toLocaleString('en-US', { minimumFractionDigits: f, maximumFractionDigits: f, useGrouping: b[x].includes(',') }); }); });
+        const k = Math.min(1, (now - t0) / 280), e = 1 - Math.pow(1 - k, 3);
+        nodes.forEach((n, i) => { n.data = k >= 1 ? fin[i] : parts[i].lit.reduce((r, l, x) => { const m = parts[i].nums[x - 1]; return r + (m ? (m.from + m.d * e).toLocaleString('en-US', { minimumFractionDigits: m.f, maximumFractionDigits: m.f, useGrouping: m.g }) : '') + l; }); });
         if (k < 1) requestAnimationFrame(step); else el.removeAttribute('aria-busy');
       };
       requestAnimationFrame(step);
     }
   };
+
+  // update dst in place to match src (same markup shape): text, classes and styles change, nodes stay, so bar transforms transition
+  function morph(dst, src) {
+    if (dst.childNodes.length !== src.childNodes.length) { dst.innerHTML = src.innerHTML; return; }
+    for (let i = 0; i < src.childNodes.length; i++) {
+      const d = dst.childNodes[i], n = src.childNodes[i];
+      if (d.nodeName !== n.nodeName) { dst.innerHTML = src.innerHTML; return; }
+      if (n.nodeType === 3) { if (d.data !== n.data) d.data = n.data; continue; }
+      if (d.className !== n.className) d.className = n.className;
+      if (d.getAttribute('style') !== n.getAttribute('style')) d.setAttribute('style', n.getAttribute('style') || '');
+      morph(d, n);
+    }
+  }
 
   const P = n => '₱' + Number(n).toLocaleString('en-PH', { maximumFractionDigits: 2 });
   const PP = n => '₱' + Number(n).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -124,6 +147,7 @@
   const rising = (n, amp) => Array.from({ length: n }, (_, i) => { const x = (i / (n - 1)) * 100; return [x, Math.min(94, Math.max(6, 82 - x * 0.62 + noise(i + n) * amp))]; });
 
   // outputs of interactive visuals: pure functions of numbers -> html
+  const slide = p => 'transform:translateX(-' + (100 - Math.min(100, p)).toFixed(2) + '%)'; // bars move by transform so they glide
   const OUT = {
     scoreboard(v) {
       const wins = Math.round(v.win / 10), res = wins * v.rr * 100 - (10 - wins) * 100;
@@ -131,12 +155,12 @@
     },
     onepct(v) {
       const r = (p) => v.acct * Math.pow(1 - p, 10), a = r(0.01), b = r(0.1);
-      const bar = (lbl, val, cls) => '<div class="bar"><div class="small">' + lbl + '</div><div class="trk"><i class="' + cls + '" style="width:' + (val / v.acct * 100) + '%"></i></div><div class="small num"><b>' + P(Math.round(val)) + '</b> left (' + Math.round(val / v.acct * 100) + '%)</div></div>';
+      const bar = (lbl, val, cls) => '<div class="bar"><div class="small">' + lbl + '</div><div class="trk"><i class="' + cls + '" style="' + slide(val / v.acct * 100) + '"></i></div><div class="small num"><b>' + P(Math.round(val)) + '</b> left (' + Math.round(val / v.acct * 100) + '%)</div></div>';
       return '<div class="big">1% = ' + P(v.acct * 0.01) + ' per trade</div><div class="small muted">After 10 losses in a row:</div>' + bar('Risk 1% per trade', a, 'up') + bar('Risk 10% per trade', b, 'dn');
     },
     leverage(v) {
       const x = 100 / v.lev;
-      return '<div class="big">' + v.lev + '×</div><div class="trk tall"><i class="' + (v.lev > 10 ? 'dn' : 'up') + '" style="width:' + x + '%"></i></div><div class="msg">' + (v.lev === 1 ? 'Your coin would have to go to zero to wipe you out.' : 'A move of ' + (x % 1 ? x.toFixed(1) : x) + '% against you wipes out your money.') + '</div>';
+      return '<div class="big">' + v.lev + '×</div><div class="trk tall"><i class="' + (v.lev > 10 ? 'dn' : 'up') + '" style="' + slide(x) + '"></i></div><div class="msg">' + (v.lev === 1 ? 'Your coin would have to go to zero to wipe you out.' : 'A move of ' + (x % 1 ? x.toFixed(1) : x) + '% against you wipes out your money.') + '</div>';
     },
     loan(v) {
       const owe = v.amount * (1 + v.rate / 100 * v.months / 12), left = v.amount * (1 - Math.min(v.loss, 100) / 100), gap = owe - left;
@@ -159,7 +183,7 @@
   const R = {
     art(c) {
       const t = { blue: 'accent', green: 'up', red: 'down', orange: 'warn', gray: 'ink2' }[c.tone] || 'ink2';
-      return wrap('art', '<div class="artbox" style="--tone:var(--' + t + ')">' + scene(c.icon) + '</div>');
+      return wrap('art', '<div class="artbox" style="--tone:var(--' + t + ')">' + scene(c.icon, c.tone) + '</div>');
     },
     stat(c) {
       const n = String(c.n), sz = n.length <= 6 ? 'l' : n.length <= 11 ? 'm' : 's';
@@ -167,8 +191,12 @@
       const neg = /^[−-]/.test(n), cx = 48, ring = (r, v, cls, w = 10) => '<circle class="trk" cx="' + cx + '" cy="' + cx + '" r="' + r + '" stroke-width="' + w + '"/><circle class="arc ' + cls + '" cx="' + cx + '" cy="' + cx + '" r="' + r + '" stroke-width="' + w + '" pathLength="100" style="--v:' + v + '"/>';
       let g;
       if (pc.length === 1) g = ring(38, pc[0], neg ? 'dn' : '');
-      else if (pc.length === 2) g = n.includes('–') ? ring(38, Math.max(...pc), 'lite') + ring(38, Math.min(...pc), '') : ring(38, pc[0], '', 8) + ring(25, pc[1], 'mid', 8);
+      else if (pc.length === 2) g = n.includes('–') ? ring(38, Math.max(...pc), 'lite') + ring(38, Math.min(...pc), '') : '';
       else g = '<circle class="trk" cx="48" cy="48" r="38" stroke-width="10"/><g transform="translate(24 24)" class="mid">' + icon(/\d\/\d/.test(n) ? 'clock' : 'coin', 48) + '</g>';
+      if (g === '' ) { // two plain percentages: two rings side by side, each labelled with its own number
+        const one = (v, cls) => '<div class="rg"><svg class="ring" viewBox="0 0 96 96" width="88" height="88" aria-hidden="true">' + ring(38, v, cls) + '</svg><b class="num">' + v + '%</b></div>';
+        return wrap('stat', '<div class="statbox"><div class="rings">' + one(pc[0], '') + '<span class="small muted">vs</span>' + one(pc[1], 'mid') + '</div></div>');
+      }
       return wrap('stat', '<div class="statbox"><svg class="ring" viewBox="0 0 96 96" width="88" height="88" aria-hidden="true">' + g + '</svg><div class="statn num ' + sz + '">' + n + '</div></div>');
     },
     quiz(c) {
@@ -274,10 +302,14 @@
       }
     });
     root.addEventListener('input', e => {
-      const viz = e.target.closest('.viz'); if (!viz || !e.target.dataset.k) return;
-      const k = keyOf(viz), v = readers[k](viz);
-      if (readouts[k]) readouts[k](viz, v);
-      const out = viz.querySelector('.out'), old = out.textContent; out.innerHTML = OUT[k](v); fx.count(out, old);
+      const viz = e.target.closest('.viz'); if (!viz || !e.target.dataset.k || viz._raf) return;
+      viz._raf = requestAnimationFrame(() => { // one update per frame, whatever the input rate
+        viz._raf = 0;
+        const k = keyOf(viz), v = readers[k](viz);
+        if (readouts[k]) readouts[k](viz, v);
+        const out = viz.querySelector('.out'), old = out.textContent, t = document.createElement('div');
+        t.innerHTML = OUT[k](v); morph(out, t); fx.count(out, old);
+      });
     });
   }
 

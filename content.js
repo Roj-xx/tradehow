@@ -20,6 +20,7 @@
     'coinsph-2026': { name: 'Cointelegraph — Coins.ph says BSP license intact amid revocation claims (2026)', url: 'https://cointelegraph.com/news/coinsph-says-bsp-license-intact-amid-claims-of-potential-revocation', note: 'Coins.ph says its BSP license is intact.' },
     'axie': { name: 'Context (Thomson Reuters Foundation) — Stung by losses, Filipino players ditch Axie Infinity', url: 'https://www.context.news/big-tech/stung-by-losses-filipino-players-ditch-axie-infinity-crypto-game', note: 'SLP lost over 99% of its peak value.' },
     'ronin': { name: 'Fortune — Axie Infinity $600M+ Ronin hack (2022)', url: 'https://fortune.com/2022/04/01/axie-infinity-hack-crypto-heist-ronin-blockchain/', note: 'A $600M+ hack of the Ronin network.' },
+    'cicc': { name: 'CICC — Cybercrime Investigation and Coordinating Center', url: 'https://cicc.gov.ph/', note: 'Government cybercrime hotline 1326' },
     'sec-ph': { name: 'Securities and Exchange Commission Philippines (advisories)', url: 'https://www.sec.gov.ph/', note: 'Check companies and report scams.' },
     'babypips': { name: 'Babypips — School of Pipsology (free forex course)', url: 'https://www.babypips.com/learn/forex', note: 'Free forex lessons.' },
     'investor-gov': { name: 'Investor.gov (US SEC) — beginner investing basics', url: 'https://www.investor.gov/', note: 'Beginner investing basics.' },
@@ -266,7 +267,7 @@
       L('mind-scams', 'Fake apps, stolen codes and recovery scams', 3, [
         art('phone', 'orange', 'Fake apps and links', 'Download apps only from the official store, check the developer name, and never log in through links in texts or chats.'),
         art('key', 'red', 'Nobody real asks for your OTP or recovery phrase', 'Not support staff, not the exchange, not GCash. Sharing them hands over your money.'),
-        art('alert', 'orange', 'Recovery scams', 'After a scam, "agents" offer to get your money back for a fee. That’s a second scam. Report to the SEC or the CICC hotline 1326 instead.', ['sec-ph']),
+        art('alert', 'orange', 'Recovery scams', 'After a scam, "agents" offer to get your money back for a fee. That’s a second scam. Report to the SEC or the CICC hotline 1326 instead.', ['sec-ph', 'cicc']),
         quiz('Someone from "GCash support" messages you and asks for your OTP. What do you do?', ['Send it so they can help', 'Refuse, and contact GCash only through the app', 'Send it if they know your name'], 1, 'Real support never asks for your OTP. Scammers often know your name already.')
       ]),
       L('mind-records', 'Fees, records and taxes', 3, [
@@ -290,7 +291,7 @@
       S('Pick a BSP-registered app', 'Options include GCrypto in GCash (run with PDAX), PDAX, Maya and Coins.ph. Check the BSP list and SEC advisories first; they change.', ['vasp-list', 'bsp', 'sec-ph']),
       S('Check the news on your pick', 'In October 2026 Coins.ph said its BSP license was intact after reports of possible revocation. Search for recent news before you deposit.', ['coinsph-2026']),
       S('Download from the official store only', 'Check the developer name. Copycat scam apps exist.'),
-      S('Verify your identity', 'You must be 18 or older. You’ll need a valid government ID and a selfie. This "KYC" step is normal and required.'),
+      S('Verify your identity', 'Most apps require you to be 18 or older — check the app’s sign-up rules. You’ll need a valid government ID and a selfie. This "KYC" step is normal and required.'),
       S('Turn on two-step login', 'Use an authenticator app if offered. Never share the codes with anyone.'),
       S('Cash in a small amount', 'Start with an amount you could lose without it hurting, like ₱500.'),
       S('Do one tiny buy and one tiny sell', 'See the fees and spread for real before any serious trade.')
@@ -352,7 +353,7 @@
       S('A platform you’ve never heard of', 'Especially one only they can "help" you use.'),
       S('Pressure to hurry', '"Slots are limited", "today only".'),
       S('They ask for your OTP, password or recovery phrase', 'No real company ever asks.'),
-      S('You must pay a "fee" or "tax" to withdraw', 'Don’t pay: your money is likely already gone. Report it to the SEC, or the CICC hotline 1326.', ['sec-ph'])
+      S('You must pay a "fee" or "tax" to withdraw', 'Don’t pay: your money is likely already gone. Report it to the SEC, or the CICC hotline 1326.', ['sec-ph', 'cicc'])
     ] }
   ];
 

@@ -81,6 +81,61 @@ const shot = ['lesson-' + K.courses.find(c => c.id === 'risk').lessons.find(l =>
     if (await p.evaluate(() => KitaStore.trades.length) !== 0) errs.push('failed addTrade left a trade');
     await ctx.close();
   }
+  // tools: known inputs give known outputs; journal delete; account storage that succeeds
+  {
+    const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 }), p = await ctx.newPage();
+    p.on('pageerror', e => errs.push('tools pageerror: ' + e));
+    const out = async () => (await p.locator('.tool-out').innerText()).replace(/\s+/g, ' ');
+    await p.goto(base + '#tool-risk'); await p.reload();
+    await p.fill('#tool-risk-pct', '1'); await p.waitForTimeout(500);
+    if ((await p.locator('.tool-warn').count()) !== 0) errs.push('risk 1% shows a warning');
+    await p.fill('#tool-risk-pct', '5'); await p.waitForTimeout(500);
+    if (!(await p.locator('.tool-warn').innerText()).includes('Above 2%')) errs.push('risk >2% warning missing');
+    await p.goto(base + '#tool-scoreboard'); await p.reload();
+    await p.fill('#tool-scoreboard-n', '100'); await p.waitForTimeout(500); // 40% x 200 - 60% x 100 = 20 a trade
+    let o = await out(); if (!o.includes('Per trade ₱20') || !o.includes('₱2,000') || !o.includes('40 wins, 60 losses')) errs.push('scoreboard output: ' + o);
+    await p.goto(base + '#tool-loan'); await p.reload();
+    await p.fill('#tool-loan-amount', '50000'); await p.waitForTimeout(500);
+    o = await out(); if (!o.includes('You owe ₱60,000') || !o.includes('₱25,000 left') || !o.includes('Short by ₱35,000')) errs.push('loan output: ' + o);
+    // journal: two taps delete a trade
+    await p.goto(base + '#tool-journal'); await p.reload();
+    await p.fill('#tool-journal-pl', '-30'); await p.fill('#tool-journal-risk', '10'); await p.fill('#tool-journal-note', 'to delete');
+    await p.click('#tool-journal-form button[type=submit]');
+    await p.waitForFunction(() => KitaStore.trades.length === 1);
+    const del = p.locator('.tool-trade button');
+    await del.click(); if (await p.evaluate(() => KitaStore.trades.length) !== 1) errs.push('one tap deleted a trade');
+    await del.click(); await p.waitForFunction(() => KitaStore.trades.length === 0, null, { timeout: 3000 }).catch(() => errs.push('two taps did not delete the trade'));
+    if ((await p.locator('#tool-journal-list').innerText()).includes('to delete')) errs.push('deleted trade still listed');
+    await ctx.close();
+  }
+  // account storage that works: writes go to the right paths, and existing data loads on boot
+  {
+    const fake = (seed) => () => {
+      window.__sets = []; window.__dels = [];
+      const mkdoc = path => ({ get: async () => (seed.docs[path] ? { exists: true, data: () => seed.docs[path] } : { exists: false, data: () => ({}) }), set: async v => { window.__sets.push([path, JSON.parse(JSON.stringify(v))]); }, delete: async () => { window.__dels.push(path); } });
+      const db = { doc: mkdoc, collection: path => ({ get: async () => ({ docs: (seed.cols[path] || []).map(d => ({ data: () => d })) }), doc: id => mkdoc(path + '/' + id) }) };
+      window.claude = { use: async n => n === 'db' ? db : n === 'user' ? { id: async () => 'u1' } : null };
+    };
+    const open = async seed => { const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 }), p = await ctx.newPage(); p.on('pageerror', e => errs.push('account pageerror: ' + e)); await p.addInitScript(`(${fake.toString()})(${JSON.stringify(seed)})()`); return [ctx, p]; };
+    let [ctx, p] = await open({ docs: {}, cols: {} });
+    await p.goto(base + '#tool-journal'); await p.waitForSelector('#tool-journal-pl');
+    if (await p.evaluate(() => KitaStore.mode) !== 'account') errs.push('store did not use the account');
+    await p.fill('#tool-journal-pl', '40'); await p.fill('#tool-journal-risk', '20'); await p.click('#tool-journal-form button[type=submit]');
+    await p.waitForFunction(() => __sets.length > 0, null, { timeout: 3000 }).catch(() => errs.push('no trade write'));
+    let sets = await p.evaluate(() => __sets), t = sets[0] || [];
+    if (!/^data\/users\/u1\/lists\/trades\/[^/]+$/.test(t[0] || '') || t[1].id !== t[0].split('/').pop() || t[1].pl !== 40) errs.push('trade written wrong: ' + JSON.stringify(sets[0]));
+    await p.evaluate(() => KitaStore.markLesson('x-lesson'));
+    sets = await p.evaluate(() => __sets);
+    if (!sets.some(s => s[0] === 'data/users/u1/progress' && s[1].done['x-lesson'])) errs.push('progress not written to data/users/u1/progress');
+    await ctx.close();
+    const trade = { id: 't9', date: '2026-01-02', market: 'Seeded', mode: 'real', pl: 70, risk: 10, followed: true, note: 'from db', createdAt: 1 };
+    [ctx, p] = await open({ docs: { 'data/users/u1/progress': { done: { seeded: true }, steps: {} } }, cols: { 'data/users/u1/lists/trades': [trade] } });
+    await p.goto(base + '#tool-journal'); await p.waitForSelector('#tool-journal-pl');
+    await p.waitForFunction(() => KitaStore.trades.length === 1 && KitaStore.progress.done.seeded, null, { timeout: 3000 }).catch(() => errs.push('existing account data not loaded'));
+    await p.waitForTimeout(300);
+    if (!(await p.locator('#tool-journal-list').innerText()).includes('from db')) errs.push('loaded trade not listed');
+    await ctx.close();
+  }
   await b.close();
   if (errs.length) { console.error(errs.join('\n')); process.exit(1); }
   console.log('smoke: ok (' + routes.length + ' routes x 4)');
