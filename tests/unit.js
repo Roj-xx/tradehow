@@ -67,6 +67,7 @@ K.markets.rows.forEach(r => {
 }
 console.log('content: ok');
 
+
 // ---- visuals ----
 require('../visuals.js');
 {
@@ -85,7 +86,7 @@ require('../visuals.js');
 require('../tools.js');
 {
   const T = window.KitaTools, near = (a, b) => assert(Math.abs(a - b) < 1e-9, a + ' vs ' + b);
-  assert.deepStrictEqual(T.list.map(t => t.id), ['risk', 'scoreboard', 'journal', 'loan', 'coach', 'plan', 'check', 'quiz', 'chart']);
+  assert.deepStrictEqual(T.list.map(t => t.id), ['risk', 'scoreboard', 'journal', 'loan', 'drill', 'sim', 'coach', 'plan', 'check', 'quiz', 'chart']);
   assert.deepStrictEqual(T.calc.positionSize({ account: 5000, riskPct: 1, entry: 100, stop: 95 }), { riskAmt: 50, units: 10, value: 1000, pctOfAccount: 20 });
   for (const bad of [{ stop: 100 }, { stop: 120 }, { account: 0 }, { riskPct: -1 }, { entry: NaN }]) assert.strictEqual(T.calc.positionSize({ account: 5000, riskPct: 1, entry: 100, stop: 95, ...bad }), null);
   assert.deepStrictEqual(T.calc.expectancy({ winRate: 0.4, avgWin: 200, avgLoss: 100, trades: 100 }), { perTrade: 20, total: 2000, wins: 40, losses: 60 });
@@ -100,4 +101,20 @@ require('../tools.js');
   const csv = T.tradesCsv([{ date: '2026-01-02', market: '=SUM(A1)', mode: 'real', pl: -50, risk: 20, followed: false, note: 'say "hi", ok\nnext', createdAt: 2 }, { date: '2026-01-01', market: 'FX', mode: 'practice', pl: 80, risk: 20, followed: true, note: '', createdAt: 1 }]);
   assert.strictEqual(csv, 'date,market,mode,result_php,risk_php,followed_rules,note\r\n"2026-01-01","FX","practice","80","20","yes",""\r\n"2026-01-02","\'=SUM(A1)","real","-50","20","no","say ""hi"", ok\nnext"\r\n');
   console.log('tools: ok');
+}
+
+// ---- glossary ----
+require('../app.js');
+{
+  const G = window.KitaGlossary, map = G.build(K);
+  assert(map['slippage'] && map['bullish'] && map['stop-loss'] && map['limit order'], 'glossary words');
+  assert(!map['ask'] && !map['long'], 'short everyday words are not terms');
+  assert(map['bullish'] === map['bullish and bearish'] && /rise/.test(map['bullish'].meaning) && map['bullish'].lessonId === 'words-direction');
+  const used = new Set(), parts = G.split('Slippage hurts. More slippages, a Limit order and a limit order. Not slippagey.', map, used);
+  assert.deepStrictEqual(parts.filter(p => p.term).map(p => p.text), ['Slippage', 'Limit order'], 'first occurrence only, per word');
+  assert.strictEqual(parts.map(p => p.text).join(''), 'Slippage hurts. More slippages, a Limit order and a limit order. Not slippagey.');
+  assert.strictEqual(G.split('Stop-losses help', map, new Set()).filter(p => p.term).length, 1, 'plural s');
+  assert.strictEqual(G.split('one, two', map, new Set()).length, 1);
+  // headings are never passed to split: wrapTerms only reads the card paragraph (checked in smoke)
+  console.log('glossary: ok');
 }

@@ -209,3 +209,18 @@ button,.btn,.tabs a,.navlist a,.seg button,.chk button,.tool-chip{-webkit-user-s
 /* headings stay in order (h1 > h2) but list titles keep the smaller look */
 h2.h3{font-size:17px;font-weight:600;letter-spacing:0;line-height:1.25}
 .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ---- tap-to-define terms, popover, Today card, review ---- */
+.term{all:unset;box-sizing:border-box;cursor:pointer;color:inherit;border-bottom:1.5px dotted var(--accent);padding:0 1px;border-radius:2px}
+.term:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.termpop{position:fixed;z-index:30;width:min(300px,calc(100vw - 24px));padding:16px;border-radius:var(--r);background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.18);display:flex;flex-direction:column;gap:8px;animation:rise .18s ease-out}
+.termpop h3{font-size:17px;margin:0}
+.termpop p{font-size:15px;line-height:1.4;margin:0}
+.termpop .btn{align-self:flex-start}
+.today{display:flex;flex-direction:column;gap:6px;background:var(--card);border-radius:var(--r);padding:16px;margin:0 0 20px}
+.today .btn{width:100%;justify-content:center;text-align:center}
+.today .tl{text-decoration:none;display:flex;justify-content:space-between;align-items:center;min-height:44px;font-size:16px;font-weight:500}
+.rvc{margin-bottom:12px}
+.rvdone{display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+#rv{display:flex;flex-direction:column;gap:12px}
+#rv .rvq{display:flex;flex-direction:column;gap:14px}

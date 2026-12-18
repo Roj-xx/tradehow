@@ -40,7 +40,9 @@
     { id: 'risk', title: 'Risk calculator', blurb: 'How many units can you buy and still risk only a small slice?', icon: 'shield' },
     { id: 'scoreboard', title: 'Win rate vs payoff', blurb: 'See why winning less than half the time can still pay.', icon: 'scale' },
     { id: 'journal', title: 'Trade journal', blurb: 'Write down each trade and see your real numbers.', icon: 'book' },
-    { id: 'loan', title: 'Loan reality check', blurb: 'What borrowed money costs when a trade goes wrong.', icon: 'alert' }
+    { id: 'loan', title: 'Loan reality check', blurb: 'What borrowed money costs when a trade goes wrong.', icon: 'alert' },
+    { id: 'drill', title: 'Chart drill', blurb: 'Ten quick questions to train your eye on candles, trends and levels.', icon: 'chart' },
+    { id: 'sim', title: 'Practice trading', blurb: 'Replay a made-up market candle by candle with fake money.', icon: 'play' }
   ];
   // shortcut: stand-in store lives only in memory; the real KitaStore (app.js) wins once loaded.
   const mem = { mode: 'memory', trades: [], subs: [], ready: Promise.resolve(),
@@ -297,6 +299,208 @@
       });
     }
   });
+  // ---- Practice tools: chart drill + trading sim (all local, no AI) ----
+  const rngOf = seed => { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
+  const gauss = r => Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(2 * Math.PI * r());
+  const mkCandle = (o, c, r, wick) => ({ o, c, h: Math.max(o, c) * (1 + r() * wick), l: Math.min(o, c) * (1 - r() * wick) });
+  // drift/vol per candle (fractions); gapP chance of an overnight gap of 2-5%
+  function walk(r, n, start, drift, vol, gapP) {
+    const out = []; let p = start;
+    for (let i = 0; i < n; i++) {
+      let o = p; if (gapP && r() < gapP) o = p * (1 + (r() < 0.5 ? -1 : 1) * (0.02 + r() * 0.03));
+      const c = o * (1 + drift + vol * gauss(r)); out.push(mkCandle(o, c, r, vol * 0.6)); p = c;
+    }
+    return out;
+  }
+  // price bouncing between floor s and ceiling t; lows are flat on s so "support" is real
+  function bounce(r, n, s, t) {
+    const per = 6 + r() * 3, ph = r() * 6.28, out = []; let p = (s + t) / 2;
+    for (let i = 0; i < n; i++) {
+      const mid = (s + t) / 2, amp = (t - s) / 2 * 0.92, c = Math.min(t * 0.997, Math.max(s * 1.004, mid + amp * Math.sin(ph + i * 6.283 / per) + (t - s) * 0.04 * gauss(r)));
+      const k = mkCandle(p, c, r, 0.004); k.l = Math.max(k.l, s); k.h = Math.min(k.h, t); out.push(k); p = c;
+    }
+    return out;
+  }
+  const pickOf = (r, a) => a[Math.floor(r() * a.length)];
+  const shuffle = (r, a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  // candles: [{o,h,l,c}]; lines: [{p, cls, label, dash}]; mark: index to outline
+  function chartSvg(cs, lines, mark, label) {
+    const W = 340, H = 300, pad = 10, rm = lines.some(l => l.label) ? 62 : 20, lab = lines.some(l => l.label);
+    let hi = Math.max(...cs.map(k => k.h), ...lines.map(l => l.p)), lo = Math.min(...cs.map(k => k.l), ...lines.map(l => l.p));
+    const sp = (hi - lo) * 0.06 || 1; hi += sp; lo -= sp;
+    const y = p => (pad + (hi - p) / (hi - lo) * (H - 2 * pad)).toFixed(1), step = (W - pad - rm) / cs.length, bw = Math.max(2, step * 0.62), x = i => pad + step * (i + 0.5);
+    let s = '<svg class="pc-chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(label) + '" preserveAspectRatio="xMidYMid meet">';
+    cs.forEach((k, i) => {
+      const cls = k.c >= k.o ? 'pc-up' : 'pc-dn', top = y(Math.max(k.o, k.c)), bh = Math.max(1.5, Math.abs(y(k.o) - y(k.c)));
+      s += '<g class="' + cls + '"><line x1="' + x(i).toFixed(1) + '" x2="' + x(i).toFixed(1) + '" y1="' + y(k.h) + '" y2="' + y(k.l) + '"/><rect x="' + (x(i) - bw / 2).toFixed(1) + '" y="' + top + '" width="' + bw.toFixed(1) + '" height="' + bh.toFixed(1) + '" rx="1.2"/></g>';
+    });
+    if (mark != null) { const k = cs[mark], hw = Math.min(step * 0.7, 14); s += '<rect class="pc-mark" x="' + (x(mark) - hw).toFixed(1) + '" y="' + (+y(k.h) - 6) + '" width="' + (hw * 2).toFixed(1) + '" height="' + (+y(k.l) - +y(k.h) + 12) + '" rx="6"/>'; }
+    lines.forEach(l => {
+      s += '<line class="pc-line ' + l.cls + '" x1="' + pad + '" x2="' + (W - rm + (lab ? 4 : 0)) + '" y1="' + y(l.p) + '" y2="' + y(l.p) + '"' + (l.dash ? ' stroke-dasharray="5 4"' : '') + '/>';
+      if (l.label) s += '<text class="pc-lab ' + l.cls + '" x="' + (W - rm + 7) + '" y="' + (+y(l.p) + 5) + '">' + esc(l.label) + '</text>';
+    });
+    return s + '</svg>';
+  }
+
+  // ---- drill ----
+  function drillQ(r) {
+    const type = ['candle', 'trend', 'break', 'support'][Math.floor(r() * 4)], start = 80 + r() * 200;
+    if (type === 'candle') {
+      const cs = walk(r, 8, start, 0, 0.022, 0), up = r() < 0.5, k = cs[7], mag = 0.02 + r() * 0.025;
+      cs[7] = mkCandle(k.o, k.o * (1 + (up ? mag : -mag)), r, 0.01);
+      return { q: 'Is the outlined candle bullish or bearish?', cs, lines: [], mark: 7, o: ['Bullish', 'Bearish'], a: up ? 0 : 1, why: up ? 'It closed higher than it opened, so buyers won that period. Green means bullish.' : 'It closed lower than it opened, so sellers won that period. Red means bearish.' };
+    }
+    if (type === 'trend') {
+      const kind = Math.floor(r() * 3); let cs;
+      for (let i = 0; i < 60; i++) {
+        cs = kind === 2 ? bounce(r, 28, start, start * 1.09) : walk(r, 28, start, kind === 0 ? 0.012 : -0.012, 0.014, 0);
+        const net = (cs[27].c - cs[0].o) / cs[0].o; if (kind === 2 ? Math.abs(net) < 0.04 : kind === 0 ? net > 0.15 : net < -0.15) break;
+      }
+      return { q: 'Which way is the trend?', cs, lines: [], o: ['Up', 'Down', 'Sideways'], a: kind, why: ['Highs and lows keep climbing, so this is an uptrend.', 'Highs and lows keep falling, so this is a downtrend.', 'Price bounces between the same two levels, so it is sideways.'][kind] };
+    }
+    if (type === 'break') {
+      const lvl = start * 1.08, fake = r() < 0.5, cs = bounce(r, 24, start, lvl), p = cs[23].c;
+      const c1 = lvl * (fake ? 0.992 : 1.018), c2 = lvl * (fake ? 0.968 : 1.036);
+      const k1 = mkCandle(p, c1, r, 0.004), k2 = mkCandle(c1, c2, r, 0.004);
+      if (fake) k1.h = lvl * 1.025; k1.h = Math.max(k1.h, lvl * 1.004); cs.push(k1, k2);
+      return { q: 'Price tested the line. Did it break out or fake out?', cs, lines: [{ p: lvl, cls: 'pc-lv', dash: true }], o: ['Breakout', 'Fake-out'], a: fake ? 1 : 0, why: fake ? 'It poked above the line but closed back under it. That is a fake-out.' : 'Price closed above the line and kept going. That is a breakout.' };
+    }
+    const s = start, t = s * 1.1, cs = bounce(r, 30, s, t);
+    const ps = shuffle(r, [s, (s + t) / 2, t * 1.035]), a = ps.indexOf(s), L = ['A', 'B', 'C'];
+    return { q: 'Which line is support? Price bounced up from it again and again.', cs, lines: ps.map((p, i) => ({ p, cls: 'pc-l' + i, label: L[i], dash: true })), o: ['Line A', 'Line B', 'Line C'], a, why: 'Line ' + L[a] + ' is the floor: price dipped to it and bounced up several times.' };
+  }
+  const bestDrill = v => { try { if (v != null) localStorage.setItem('kita.drill', String(v)); else return Number(localStorage.getItem('kita.drill')) || 0; } catch (_) { return 0; } };
+
+  function drill(el) {
+    let seed = (window.__kitaDrillSeed != null ? window.__kitaDrillSeed : (Date.now() ^ (Math.random() * 4294967296))) >>> 0, r, n, score, q, answered;
+    el.innerHTML = '<div class="stack"><div class="card stack" id="tool-drill-box"></div></div>';
+    const box = el.querySelector('#tool-drill-box');
+    const start = () => { r = rngOf(seed); n = 0; score = 0; ask(); };
+    const ask = () => {
+      q = drillQ(r); answered = false; n++;
+      box.innerHTML = '<div class="row tool-pc-head"><strong id="tool-drill-count">Question ' + n + ' of 10</strong><span class="pill tool-pc-score" id="tool-drill-score">Score ' + score + '</span></div>' +
+        '<p class="tool-pc-q" id="tool-drill-q"></p>' + chartSvg(q.cs, q.lines, q.mark, 'Price chart for the question') +
+        '<div class="tool-pc-opts" role="group" aria-label="Answers"></div><div class="tool-pc-fb" id="tool-drill-fb" role="status" aria-live="polite"></div>';
+      box.querySelector('#tool-drill-q').textContent = q.q;
+      const opts = box.querySelector('.tool-pc-opts'); opts.style.setProperty('--cols', q.o.length);
+      q.o.forEach((t, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn tool-pc-opt'; b.dataset.i = i; b.textContent = t; opts.appendChild(b); });
+      opts.addEventListener('click', e => { const b = e.target.closest('.tool-pc-opt'); if (b && !answered) answer(+b.dataset.i, opts); });
+    };
+    const answer = (i, opts) => {
+      answered = true; const ok = i === q.a; if (ok) score++;
+      opts.querySelectorAll('.tool-pc-opt').forEach(b => { b.disabled = true; if (+b.dataset.i === q.a) b.classList.add('is-right'); else if (+b.dataset.i === i) b.classList.add('is-wrong'); });
+      box.querySelector('#tool-drill-score').textContent = 'Score ' + score;
+      const fb = box.querySelector('#tool-drill-fb'); fb.dataset.ok = ok ? '1' : '0'; fb.className = 'tool-pc-fb ' + (ok ? 'is-right' : 'is-wrong');
+      const p = document.createElement('p'); p.innerHTML = '<strong>' + (ok ? 'Right.' : 'Not quite.') + '</strong> '; p.appendChild(document.createTextNode(q.why));
+      const nb = document.createElement('button'); nb.type = 'button'; nb.className = 'btn btn-primary btn-block'; nb.id = 'tool-drill-next'; nb.textContent = n >= 10 ? 'See my score' : 'Next question';
+      nb.onclick = n >= 10 ? finish : ask; fb.replaceChildren(p, nb); fx().in && fx().in(fb); nb.focus({ preventScroll: true });
+    };
+    const finish = () => {
+      const old = bestDrill(), best = Math.max(old, score); if (score > old) bestDrill(score);
+      box.innerHTML = '<p class="tool-big" id="tool-drill-final"></p><p id="tool-drill-best" class="muted"></p><p class="small muted">Charts are made up. Real ones are messier, so keep practising.</p><button type="button" class="btn btn-primary btn-block" id="tool-drill-again">Play again</button>';
+      box.querySelector('#tool-drill-final').textContent = score + ' out of 10';
+      box.querySelector('#tool-drill-best').textContent = score > old ? 'New best score!' : 'Best score: ' + best + ' out of 10';
+      box.querySelector('#tool-drill-again').onclick = () => { seed = (seed + 7919 + Math.floor(Math.random() * 1e6)) >>> 0; start(); };
+    };
+    start();
+  }
+
+  // ---- sim ----
+  const SIM_PAST = 40, SIM_TOTAL = 160;
+  function simSeries(seed) {
+    const r = rngOf(seed), out = []; let p = 100 + r() * 150;
+    while (out.length < SIM_TOTAL) {
+      const len = 18 + Math.floor(r() * 18), reg = pickOf(r, ['up', 'down', 'range', 'range']), s = p;
+      const part = reg === 'range' ? bounce(r, len, s * 0.96, s * 1.04) : walk(r, len, s, reg === 'up' ? 0.004 : -0.004, 0.011, 0.07);
+      if (reg === 'range') part[0].o = p; // keep continuity; bounce starts mid-range, so a small jump is fine
+      out.push(...part); p = part[part.length - 1].c;
+    }
+    return out.slice(0, SIM_TOTAL);
+  }
+  // Long trade fill on one candle: stop is checked first (worst case). A gap past a level fills at the open.
+  function simFill(k, stop, target) {
+    if (k.o <= stop) return { px: k.o, why: k.o < stop ? 'gap' : 'stop' };
+    if (k.l <= stop) return { px: stop, why: 'stop' };
+    if (k.o >= target) return { px: k.o, why: 'target' };
+    if (k.h >= target) return { px: target, why: 'target' };
+    return null;
+  }
+  const ppeso = (v, sign) => (v < 0 ? '\u2212' : sign && v > 0 ? '+' : '') + '\u20B1' + Math.abs(v).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const fx2 = v => v.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  function sim(el) {
+    let seed = (window.__kitaSimSeed != null ? window.__kitaSimSeed : (Date.now() ^ (Math.random() * 4294967296))) >>> 0;
+    let cs, idx, bal, trade, done, saved, touched, timer = null;
+    const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.innerHTML = '<div class="stack"><div class="card stack"><div class="tool-pc-stats" id="tool-sim-stats"></div><div id="tool-sim-chart"></div>' +
+      '<div class="row"><button type="button" class="btn btn-primary" id="tool-sim-next">Next candle</button><div class="row tool-chk"><input type="checkbox" id="tool-sim-auto"' + (reduce ? ' disabled' : '') + '><label for="tool-sim-auto">Auto-play</label></div><button type="button" class="btn" id="tool-sim-new">New market</button></div>' +
+      '<p class="small muted" id="tool-sim-end" role="status"></p></div><div class="card stack" id="tool-sim-order"></div>' +
+      '<p class="small muted">Fake money. Real markets are harder: fees, slippage and your emotions.</p></div>';
+    const $ = id => el.querySelector('#tool-sim-' + id), signal = el._tAb.signal;
+    const stop = () => { if (timer) { clearInterval(timer); timer = null; } $('auto').checked = false; };
+    signal.addEventListener('abort', stop);
+    const last = () => cs[idx - 1].c;
+    const lines = () => trade && !done ? [{ p: trade.entry, cls: 'pc-en', label: 'Entry', dash: true }, { p: trade.stop, cls: 'pc-sl', label: 'Stop', dash: true }, { p: trade.target, cls: 'pc-tp', label: 'Target', dash: true }] : [];
+    const openPL = () => trade && !done ? trade.units * (last() - trade.entry) : 0;
+    const draw = () => {
+      $('chart').innerHTML = chartSvg(cs.slice(Math.max(0, idx - 60), idx), lines(), null, 'Practice market, ' + idx + ' candles shown');
+      const pl = openPL();
+      $('stats').innerHTML = '<div><span class="small muted">Balance</span><strong id="tool-sim-bal">' + ppeso(bal) + '</strong></div><div><span class="small muted">Price</span><strong>' + fx2(last()) + '</strong></div><div><span class="small muted">Open P/L</span><strong id="tool-sim-pl" class="' + (pl > 0 ? 'pc-pos' : pl < 0 ? 'pc-neg' : '') + '">' + (trade && !done ? ppeso(pl, true) : '\u2014') + '</strong></div>';
+      const end = idx >= cs.length; $('next').disabled = end; if (end) { stop(); $('end').textContent = 'End of this market. Tap New market to try another.'; } else $('end').textContent = (cs.length - idx) + ' candles left';
+    };
+    const defaults = () => { if (touched || done || trade) return; const s = $('stop'), t = $('target'); if (s) { s.value = (last() * 0.98).toFixed(2); t.value = (last() * 1.04).toFixed(2); } };
+    const order = () => {
+      const o = $('order');
+      if (done) {
+        o.innerHTML = '<p class="tool-big" id="tool-sim-result"></p><p id="tool-sim-why"></p><div class="row tool-chk"><input type="checkbox" id="tool-sim-followed" checked><label for="tool-sim-followed">I followed my plan</label></div>' +
+          '<div class="stack" style="gap:4px"><label for="tool-sim-note">Note (optional)</label><textarea id="tool-sim-note" rows="2" maxlength="300"></textarea></div><button type="button" class="btn btn-primary btn-block" id="tool-sim-save">Save to journal</button><p class="small muted" id="tool-sim-saved" role="status"></p><p class="small muted">Tap Next candle to keep watching, or start a new trade.</p>';
+        const R = done.pl / trade.risk; $('result').textContent = ppeso(done.pl, true) + '  (' + (R >= 0 ? '+' : '\u2212') + Math.abs(R).toFixed(2) + ' R)';
+        $('why').textContent = (done.why === 'gap' ? 'Your stop filled lower: price gapped past ' + fx2(trade.stop) + ' and filled at ' + fx2(done.px) + '. That is slippage; real stops can slip like this.' : done.why === 'stop' ? 'Your stop at ' + fx2(trade.stop) + ' was hit.' : done.why === 'target' ? 'Your target was hit' + (done.px > trade.target ? ' and filled higher at ' + fx2(done.px) + '.' : '.') : done.why === 'sold' ? 'You sold at the current price.' : 'The market ended, so the trade closed at the last price.');
+        $('save').onclick = async () => {
+          if (saved) return; saved = true; $('save').disabled = true;
+          const d = new Date(), date = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+          const id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2);
+          try { await store().addTrade({ id, date, market: 'Practice sim', mode: 'practice', pl: Math.round(done.pl * 100) / 100, risk: Math.round(trade.risk * 100) / 100, followed: $('followed').checked, note: $('note').value.trim(), createdAt: Date.now() }); $('saved').textContent = 'Saved to your journal as a practice trade.'; }
+          catch (_) { saved = false; $('save').disabled = false; $('saved').textContent = 'Could not save. Try again.'; }
+        };
+        return;
+      }
+      if (trade) {
+        o.innerHTML = '<div class="tool-pc-stats"><div><span class="small muted">Entry</span><strong>' + fx2(trade.entry) + '</strong></div><div><span class="small muted">Stop</span><strong>' + fx2(trade.stop) + '</strong></div><div><span class="small muted">Target</span><strong>' + fx2(trade.target) + '</strong></div></div>' +
+          '<p class="small muted">' + trade.units.toFixed(4).replace(/\.?0+$/, '') + ' units, risking ' + ppeso(trade.risk) + (trade.capped ? ' (capped by your balance)' : '') + '. Tap Next candle and wait for the stop or target.</p><button type="button" class="btn" id="tool-sim-sell">Sell now at ' + fx2(last()) + '</button>';
+        $('sell').onclick = () => close({ px: last(), why: 'sold' }); return;
+      }
+      o.innerHTML = '<strong>Buy (long only)</strong><p class="small muted">You buy at the current price. A stop-loss is required.</p>' +
+        field('sim', 'stop', 'Stop-loss price (\u22122%)', '', '') + field('sim', 'target', 'Target price (+4%)', '', '') + field('sim', 'risk', 'Risk per trade (% of balance)', '1', '') +
+        '<p class="tool-warn" id="tool-sim-err" hidden></p><button type="button" class="btn btn-primary btn-block" id="tool-sim-buy">Buy at ' + fx2(last()) + '</button>';
+      touched = false; defaults();
+      $('buy').onclick = () => {
+        const sl = num(el, 'stop', 'sim'), tp = num(el, 'target', 'sim'), rp = num(el, 'risk', 'sim'), e = last(), err = $('err');
+        const bad = !(sl > 0 && sl < e) ? 'Stop must be below the current price.' : !(tp > e) ? 'Target must be above the current price.' : !(rp > 0 && rp <= 100) ? 'Risk must be between 0 and 100 percent.' : bal <= 0 ? 'Your fake balance is empty. Tap New market.' : '';
+        if (bad) { err.textContent = bad; err.hidden = false; return; }
+        const ps = calc.positionSize({ account: bal, riskPct: rp, entry: e, stop: sl }); if (!ps) { err.textContent = 'Check your numbers.'; err.hidden = false; return; }
+        const capped = ps.value > bal, units = capped ? bal / e : ps.units;
+        trade = { entry: e, stop: sl, target: tp, units, risk: units * (e - sl), capped }; done = null; saved = false; order(); draw();
+      };
+    };
+    const close = f => { const pl = trade.units * (f.px - trade.entry); bal += pl; done = { px: f.px, why: f.why, pl }; stop(); order(); draw(); };
+    const step = () => {
+      if (idx >= cs.length) return;
+      if (done) { trade = null; done = null; order(); } // moving on after a closed trade starts a fresh ticket
+      const k = cs[idx++];
+      if (trade && !done) { const f = simFill(k, trade.stop, trade.target); if (f) { draw(); return close(f); } if (idx >= cs.length) { draw(); return close({ px: k.c, why: 'end' }); } }
+      draw(); defaults();
+    };
+    const reset = () => { stop(); cs = simSeries(seed); idx = SIM_PAST; bal = 10000; trade = null; done = null; saved = false; touched = false; draw(); order(); };
+    el.addEventListener('input', e => { if (e.target.id === 'tool-sim-stop' || e.target.id === 'tool-sim-target') touched = true; }, { signal });
+    $('next').onclick = step; $('new').onclick = () => { seed = (seed + 104729 + Math.floor(Math.random() * 1e6)) >>> 0; reset(); };
+    $('auto').addEventListener('change', e => { if (e.target.checked) { if (timer) clearInterval(timer); timer = setInterval(step, 600); } else stop(); });
+    reset();
+  }
+  Object.assign(tools, { drill, sim });
+  const practice = { gen: simSeries, fill: simFill, question: seed => drillQ(rngOf(seed)), PAST: SIM_PAST };
   list.push(
     { id: 'coach', title: 'Journal coach', blurb: 'Claude reviews your trades and spots habits.', icon: 'brain' },
     { id: 'plan', title: 'Trading plan builder', blurb: 'Turn your answers into a one-page plan.', icon: 'flag' },
@@ -341,5 +545,5 @@
     });
   }
 
-  window.KitaTools = { list, render, renderAsk, calc, stats, cleanup, tradesCsv };
+  window.KitaTools = { list, render, renderAsk, calc, stats, cleanup, tradesCsv, practice };
 })();

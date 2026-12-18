@@ -5,11 +5,11 @@
   // ---- KitaStore: account (claude db) > device (localStorage) > memory ----
   const subs = [];
   const notify = () => subs.slice().forEach(f => { try { f(); } catch (e) { /* a bad subscriber must not break the rest */ } });
-  const store = { mode: 'memory', progress: { done: {}, steps: {} }, trades: [], subscribe(f) { subs.push(f); return () => { const i = subs.indexOf(f); if (i >= 0) subs.splice(i, 1); }; } };
+  const store = { mode: 'memory', progress: { done: {}, steps: {}, missed: [] }, trades: [], subscribe(f) { subs.push(f); return () => { const i = subs.indexOf(f); if (i >= 0) subs.splice(i, 1); }; } };
   let be = { saveP() {}, saveT() {}, delT() {} };
   const chain = {}; // one write at a time per doc
   const queue = (k, fn) => { const run = (chain[k] || Promise.resolve()).then(fn); chain[k] = run.catch(() => {}); return run; };
-  const clean = p => ({ done: Object.assign({}, p && p.done), steps: Object.assign({}, p && p.steps) });
+  const clean = p => ({ done: Object.assign({}, p && p.done), steps: Object.assign({}, p && p.steps), missed: p && Array.isArray(p.missed) ? p.missed.filter(m => m && m.lessonId && Number.isInteger(m.quizIndex)).slice(-100) : [] });
 
   function deviceBackend() {
     let ok = false;
@@ -44,6 +44,13 @@
 
   store.markLesson = async (id, done = true) => { await store.ready; const was = !!store.progress.done[id]; if (was === !!done) return; if (done) store.progress.done[id] = true; else delete store.progress.done[id]; notify(); return persist(() => be.saveP(store.progress), () => { if (was) store.progress.done[id] = true; else delete store.progress.done[id]; }); };
   store.toggleStep = async key => { await store.ready; const was = !!store.progress.steps[key]; if (was) delete store.progress.steps[key]; else store.progress.steps[key] = true; notify(); return persist(() => be.saveP(store.progress), () => { if (was) store.progress.steps[key] = true; else delete store.progress.steps[key]; }); };
+  // Quiz answered wrong (miss=true) is remembered; answered right it is forgotten. Deduped, newest 100.
+  store.setMissed = async (lessonId, quizIndex, miss) => {
+    await store.ready; const old = store.progress.missed || [], same = m => m.lessonId === lessonId && m.quizIndex === quizIndex, had = old.some(same);
+    if (miss === had) return;
+    store.progress.missed = miss ? old.concat({ lessonId, quizIndex }).slice(-100) : old.filter(m => !same(m));
+    notify(); return persist(() => be.saveP(store.progress), () => { store.progress.missed = old; });
+  };
   store.addTrade = async t => { await store.ready; store.trades.push(t); notify(); return persist(() => be.saveT(t), () => { store.trades = store.trades.filter(x => x !== t); }); };
   store.removeTrade = async id => { await store.ready; const old = store.trades.find(t => t.id === id); store.trades = store.trades.filter(t => t.id !== id); notify(); return persist(() => be.delT(id), () => { if (old) store.trades.push(old); }); };
   // A failed write rolls the in-memory change back, shows a notice and rejects to the caller.
@@ -60,6 +67,36 @@
     });
   }
   window.KitaStore = store;
+
+  // ---- Glossary: every "Words to know" card is a word (heading) and a meaning (body) ----
+  const reEsc = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  function buildGlossary(K) {
+    const map = {}; // lowercase term -> { word, meaning, lessonId }
+    const w = K.courses.find(c => c.id === 'words');
+    if (w) w.lessons.forEach(l => l.cards.forEach(k => {
+      if (k.v === 'quiz') return;
+      const e = { word: k.t, meaning: k.b, lessonId: l.id }, low = k.t.toLowerCase();
+      map[low] = e;
+      // "Bullish and bearish" also defines each part, unless the part is a short everyday word (ask, long, short)
+      low.split(' and ').forEach(p => { if (p !== low && (p.length >= 6 || /[- ]/.test(p))) map[p] = e; });
+    }));
+    return map;
+  }
+  // Splits text into plain and term pieces: first occurrence of each glossary entry only (used = Set of entry words, shared per card).
+  function splitTerms(text, map, used) {
+    const keys = Object.keys(map).sort((a, b) => b.length - a.length);
+    if (!keys.length) return [{ text }];
+    const re = new RegExp('(?<![\\w-])(' + keys.map(reEsc).join('|') + ')(es|s)?(?![\\w-])', 'gi'), out = []; let at = 0, m;
+    while ((m = re.exec(text))) {
+      const e = map[m[1].toLowerCase()]; if (used.has(e)) continue;
+      used.add(e);
+      if (m.index > at) out.push({ text: text.slice(at, m.index) });
+      out.push({ text: m[0], term: e }); at = m.index + m[0].length;
+    }
+    if (at < text.length) out.push({ text: text.slice(at) });
+    return out;
+  }
+  window.KitaGlossary = { build: buildGlossary, split: splitTerms };
 
   if (typeof document === 'undefined') return;
 
@@ -97,6 +134,7 @@
     if (name === 'learn') return { title: 'Learn', nav: 'learn', html: learnV() };
     if (name === 'setup') return { title: 'Setup', nav: 'setup', html: setupV() };
     if (name === 'tools') return { title: 'Tools', nav: 'tools', html: toolsV() };
+    if (name === 'review') return { title: 'Review mistakes', nav: 'learn', keep: true, html: back('#learn', 'Learn') + '<h1>Review mistakes</h1><div id="rv"></div>', after: wireReview };
     if (name === 'book') return { title: 'Book', nav: 'learn', host: 'book' };
     if (name === 'ask') return { title: 'Ask', nav: 'ask', host: 'ask' };
     if (name === 'sources') return { title: 'Sources', html: '<h1>Sources</h1><div class="list">' + Object.values(K.sources).map(s => '<div class="srow"><a href="' + s.url + '" target="_blank" rel="noopener">' + s.name + '</a><span class="small muted">' + s.note + '</span></div>').join('') + '</div>' };
@@ -120,10 +158,20 @@
     return { info, cur: info.findIndex(x => !x.done), core };
   }
 
+  const nextLesson = () => K.courses.reduce((a, c) => a.concat(c.lessons), []).find(l => !lessonDone(l));
+  const missedList = () => (P().missed || []).filter(m => quizOf(m));
+  function quizOf(m) { for (const c of K.courses) { const l = c.lessons.find(x => x.id === m.lessonId); if (l) { const k = l.cards[m.quizIndex]; return k && k.v === 'quiz' ? { c, l, k } : null; } } return null; }
+  function todayV() {
+    const nl = nextLesson(), n = missedList().length;
+    return '<section class="today" aria-label="Today"><h2 class="h3">Today</h2>' +
+      (nl ? '<a class="btn btn-primary" href="#lesson-' + nl.id + '">Continue: ' + nl.title + '</a>' : '<p class="small muted">All lessons done. Nice work.</p>') +
+      (n ? '<a class="tl" href="#review">' + n + (n === 1 ? ' mistake' : ' mistakes') + ' to review' + chevR + '</a>' : '') +
+      '<a class="tl" href="#tool-journal">Log today\'s practice trade' + chevR + '</a></section>';
+  }
   function homeV() {
     const { info, cur, core } = stages();
     let cta = '';
-    const next = K.courses.reduce((a, c) => a.concat(c.lessons), []).find(l => !lessonDone(l)); // the next unfinished lesson in any course, in course order
+    const next = nextLesson(); // the next unfinished lesson in any course, in course order
     if (next) cta = '<a class="btn btn-primary btn-block cta" href="#lesson-' + next.id + '">Continue: ' + next.title + '</a>';
     else { const g = K.guides.find(x => guideDone(x) < x.steps.length); if (g) cta = '<a class="btn btn-primary btn-block cta" href="#guide-' + g.id + '">Continue: ' + g.title + '</a>'; }
     const st = K.path.map((p, i) => {
@@ -134,12 +182,12 @@
     const L = K.markets.labels;
     const rows = K.markets.rows.map(r => '<div class="card mk"><div class="head"><h2 class="h3">' + r.name + '</h2><span class="pill badge-soft">' + r.verdict + '</span></div><p class="small muted">' + r.note + '</p>' +
       Object.keys(L).map(k => '<div class="rate"><span>' + L[k] + '</span><span class="dots" role="img" aria-label="' + r.scores[k] + ' of 5">' + [1, 2, 3, 4, 5].map(n => '<i' + (n <= r.scores[k] ? ' class="on"' : '') + '></i>').join('') + '</span></div>').join('') + '</div>').join('');
-    return '<h1>Your trading path</h1><div class="stages">' + st + '</div>' + cta + '<h2>Three truths before you start</h2><div class="snap">' + truths + '</div><h2>Which market fits you</h2><div class="cards two">' + rows + '</div><div class="pick">' + K.markets.pick + '</div><p class="cta"><a href="#sources">See all sources</a></p>';
+    return '<h1>Your trading path</h1>' + todayV() + '<div class="stages">' + st + '</div>' + cta + '<h2>Three truths before you start</h2><div class="snap">' + truths + '</div><h2>Which market fits you</h2><div class="cards two">' + rows + '</div><div class="pick">' + K.markets.pick + '</div><p class="cta"><a href="#sources">See all sources</a></p>';
   }
   const ext = svg('<path d="M8 16 16 8M9 8h7v7"/>');
   const vlink = (v, note) => '<a class="vid" href="' + v.url + '" target="_blank" rel="noopener"><span class="tile">' + ic('play', 24) + '</span><span class="grow"><h2 class="h3">' + v.title + '</h2><span class="small muted">' + (v.channel ? v.channel + (note ? ' · ' + v.note : '') : (note ? v.note : 'YouTube')) + '</span></span><span class="ext">' + ext + '</span></a>';
   const videosOf = id => (K.videos || []).filter(v => /^https:\/\//.test(v.url) && v.lessons.includes(id));
-  const learnV = () => '<h1>Learn</h1><form class="lsearch" role="search" autocomplete="off"><input type="search" id="learn-q" placeholder="Search lessons" aria-label="Search lessons" enterkeyhint="search" autocapitalize="none" autocorrect="off" spellcheck="false"><div id="learn-res" aria-live="polite"></div></form><div id="learn-all"><div class="cards two">' + item('#book', 'book', 'Read it as a book', 'Every lesson, guide and chart, page by page. Download the PDF to print.') + K.courses.map(c => item('#course-' + c.id, c.icon, c.title, c.blurb, '<span class="small num">' + doneCount(c) + ' of ' + c.lessons.length + ' done</span>' + bar(doneCount(c), c.lessons.length))).join('') + '</div>' +
+  const learnV = () => '<h1>Learn</h1><form class="lsearch" role="search" autocomplete="off"><input type="search" id="learn-q" placeholder="Search lessons" aria-label="Search lessons" enterkeyhint="search" autocapitalize="none" autocorrect="off" spellcheck="false"><div id="learn-res" aria-live="polite"></div></form><div id="learn-all">' + (missedList().length ? '<div class="cards two rvc">' + item('#review', 'alert', 'Review mistakes (' + missedList().length + ')', 'Try the quiz questions you got wrong again.') + '</div>' : '') + '<div class="cards two">' + item('#book', 'book', 'Read it as a book', 'Every lesson, guide and chart, page by page. Download the PDF to print.') + K.courses.map(c => item('#course-' + c.id, c.icon, c.title, c.blurb, '<span class="small num">' + doneCount(c) + ' of ' + c.lessons.length + ' done</span>' + bar(doneCount(c), c.lessons.length))).join('') + '</div>' +
     '<h2>Videos</h2><p class="muted lead">Free videos worth your time. They open in a new tab.</p><div class="cards two">' + (K.videos || []).filter(v => /^https:\/\//.test(v.url)).map(v => vlink(v, 1)).join('') + '</div></div>';
   const courseV = c => back('#learn', 'Learn') + '<h1>' + c.title + '</h1><p class="muted lead">' + c.blurb + '</p><div class="list">' + c.lessons.map((l, i) => '<a href="#lesson-' + l.id + '"><span class="circ' + (lessonDone(l) ? ' done' + (S.pop === l.id ? ' pop' : '') : '') + '">' + (lessonDone(l) ? tick : i + 1) + '</span><span class="grow" style="flex:1"><h2 class="h3">' + l.title + '</h2><span class="small muted">' + l.mins + ' min</span></span><span class="muted">' + chevR + '</span></a>').join('') + '</div>';
   const setupV = () => '<h1>Setup</h1><p class="muted lead">Step-by-step guides for the Philippines</p><div class="cards two">' + K.guides.map(g => item('#guide-' + g.id, g.icon, g.title, g.blurb, '<span class="small num">' + guideDone(g) + ' of ' + g.steps.length + ' steps done</span>' + bar(guideDone(g), g.steps.length))).join('') + '</div>';
@@ -179,6 +227,57 @@
       location.hash = i + 1 < c.lessons.length ? '#lesson-' + c.lessons[i + 1].id : '#course-' + c.id;
     });
     paint();
+    if (c.id !== 'words') wrapTerms(cards);
+  }
+
+  // ---- tap-to-define: wrap the first use of each glossary word per card, on text nodes only ----
+  function wrapTerms(cards) {
+    const map = buildGlossary(K);
+    cards.forEach(card => {
+      const used = new Set(), p = card.querySelector('.txt > p'); if (!p) return;
+      const nodes = []; const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT);
+      while (w.nextNode()) if (!w.currentNode.parentElement.closest('a,button')) nodes.push(w.currentNode);
+      nodes.forEach(n => {
+        const parts = splitTerms(n.nodeValue, map, used); if (parts.length === 1 && !parts[0].term) return;
+        const frag = document.createDocumentFragment();
+        parts.forEach(x => { if (!x.term) return frag.append(x.text); const b = document.createElement('button'); b.type = 'button'; b.className = 'term'; b.textContent = x.text; b._e = x.term; b.setAttribute('aria-haspopup', 'dialog'); frag.append(b); });
+        n.replaceWith(frag);
+      });
+    });
+  }
+  let pop = null, popFor = null;
+  function closePop(refocus) { if (!pop) return; pop.remove(); pop = null; if (refocus && popFor && popFor.isConnected) popFor.focus(); popFor = null; }
+  function openPop(b) {
+    closePop(); const e = b._e; popFor = b;
+    pop = document.createElement('div'); pop.className = 'termpop'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', e.word);
+    pop.innerHTML = '<h3>' + esc(e.word) + '</h3><p>' + esc(e.meaning) + '</p><a class="btn" href="#lesson-' + e.lessonId + '">Open lesson</a>';
+    document.body.append(pop);
+    const r = b.getBoundingClientRect(), pw = pop.offsetWidth, ph = pop.offsetHeight, vw = innerWidth, vh = innerHeight;
+    pop.style.left = Math.max(12, Math.min(vw - pw - 12, r.left + r.width / 2 - pw / 2)) + 'px';
+    pop.style.top = (r.bottom + 8 + ph > vh - 12 ? Math.max(12, r.top - 8 - ph) : r.bottom + 8) + 'px';
+    pop.querySelector('a').focus({ preventScroll: true });
+  }
+
+  // ---- mistakes: a wrong answer is remembered, a right one forgets it ----
+  function onAnswer(btn) {
+    const viz = btn.closest('.viz'); if (!viz) return;
+    const ok = +btn.dataset.qo === +viz.dataset.a, rv = btn.closest('[data-mi]'), art = btn.closest('.lc');
+    let id, qi;
+    if (rv) { id = rv.dataset.ml; qi = +rv.dataset.mi; }
+    else if (art) { id = (/^#lesson-(.+)$/.exec(location.hash) || [])[1]; qi = [...art.parentNode.children].indexOf(art); }
+    if (id && qi >= 0) store.setMissed(id, qi, !ok).catch(() => {});
+    if (rv) rv.dispatchEvent(new CustomEvent('answered', { detail: ok }));
+  }
+  function wireReview() {
+    const host = main.querySelector('#rv'); let q = [], i = 0;
+    const show = () => {
+      if (i >= q.length) { const left = missedList().length; host.innerHTML = '<div class="card rvdone"><h2 class="h3">All done</h2><p class="muted">' + (left ? left + ' still to get right. Come back any time.' : 'No mistakes left to review.') + '</p><a class="btn btn-primary" href="#learn">Back to Learn</a></div>'; return; }
+      const { l, k } = quizOf(q[i]);
+      host.innerHTML = '<p class="small muted num" role="status">Question ' + (i + 1) + ' of ' + q.length + ' · ' + esc(l.title) + '</p><div class="rvq" data-ml="' + esc(q[i].lessonId) + '" data-mi="' + q[i].quizIndex + '">' + V.render(k) + '<button type="button" class="btn btn-primary" id="rvnext" hidden>' + (i + 1 < q.length ? 'Next question' : 'Finish') + '</button></div>';
+      host.querySelector('[data-mi]').addEventListener('answered', () => { host.querySelector('#rvnext').hidden = false; });
+      host.querySelector('#rvnext').addEventListener('click', () => { i++; show(); window.scrollTo(0, 0); });
+    };
+    store.ready.then(() => { if (host.isConnected) { q = missedList(); show(); } }); // storage may still be loading on a cold start
   }
 
   // ---- shell: nav, render, routing ----
@@ -239,6 +338,14 @@
     if (data && data.fields) S.fields = data.fields;
     if (data && data.hash && !location.hash) location.hash = data.hash;
     window.claude?.hot?.snapshot?.(() => ({ hash: location.hash, fields: S.fields }));
+    document.addEventListener('click', e => {
+      const opt = e.target.closest('.opt[data-qo]'); if (opt) onAnswer(opt);
+      const t = e.target.closest('.term'); if (t) { if (pop && popFor === t) closePop(true); else openPop(t); return; }
+      if (pop && !e.target.closest('.termpop')) closePop(false);
+      else if (pop && e.target.closest('.termpop a')) closePop(false);
+    });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closePop(true); });
+    window.addEventListener('hashchange', () => closePop(false));
     document.addEventListener('input', e => { if (e.target.id) S.fields[e.target.id] = e.target.value; });
     const learnSearch = () => { const q = document.getElementById('learn-q'); if (!q) return; const all = document.getElementById('learn-all'), on = q.value.trim() !== ''; all.hidden = on; document.getElementById('learn-res').innerHTML = on ? searchHtml(q.value) : ''; };
     let sRaf = 0; // one search render per frame, however fast the typing

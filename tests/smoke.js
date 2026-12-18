@@ -192,6 +192,54 @@ const shot = ['lesson-' + K.courses.find(c => c.id === 'risk').lessons.find(l =>
     if (!(await p.locator('#tool-journal-list').innerText()).includes('from db')) errs.push('loaded trade not listed');
     await ctx.close();
   }
+  for (const w of [390, 1280]) {
+    const ctx = await b.newContext({ viewport: { width: w, height: 844 }, deviceScaleFactor: 1 }), p = await ctx.newPage(); p.on('pageerror', e => errs.push('learn2 pageerror: ' + e));
+    const tag = 'learn2 ' + w;
+    const g = K.courses.find(c => c.id === 'basics').lessons.find(l => l.cards.some(k => k.v !== 'quiz' && /\b(spread|volatility|liquidity|slippage|stop-loss|limit order|market order)s?\b/i.test(k.b)));
+    await p.goto(base + '#lesson-' + g.id); await p.waitForSelector('.lc');
+    const idx = g.cards.findIndex(k => k.v !== 'quiz' && /\b(spread|volatility|liquidity|slippage|stop-loss|limit order|market order)s?\b/i.test(k.b));
+    for (let i = 0; i < idx; i++) await p.click('#next');
+    await p.waitForTimeout(500);
+    const term = p.locator('.lc.act .term').first();
+    if (!(await term.count())) errs.push(tag + ' no .term in ' + g.id);
+    else {
+      await term.click();
+      if (!(await p.locator('.termpop').isVisible())) errs.push(tag + ' popover did not open');
+      if (!(await p.locator('.termpop a[href^="#lesson-words"]').count())) errs.push(tag + ' popover has no Open lesson link');
+      if (w === 390) { await p.screenshot({ path: path.resolve(__dirname, '../shots/learn2-popover.png') }); }
+      await p.keyboard.press('Escape');
+      if (await p.locator('.termpop').count()) errs.push(tag + ' Esc did not close popover');
+      if (!(await p.evaluate(() => document.activeElement.classList.contains('term')))) errs.push(tag + ' focus did not return to term');
+      await term.click(); await p.mouse.click(5, 5);
+      if (await p.locator('.termpop').count()) errs.push(tag + ' outside tap did not close popover');
+    }
+    if (await p.locator('main h2 .term, #main h1 .term, .viz .term').count()) errs.push(tag + ' term inside heading or quiz');
+    // wrong answer -> review -> right answer clears
+    const q = g.cards.findIndex(k => k.v === 'quiz'), qa = g.cards[q].a, wrong = (qa + 1) % 3;
+    await p.goto(base + '#lesson-' + g.id); await p.waitForSelector('.lc');
+    for (let i = 0; i < q; i++) await p.click('#next');
+    await p.waitForTimeout(500);
+    await p.click('.lc.act [data-qo="' + wrong + '"]');
+    if (await p.evaluate(() => KitaStore.progress.missed.length) !== 1) errs.push(tag + ' wrong answer not recorded');
+    await p.click('.lc.act [data-qo="' + wrong + '"]');
+    if (await p.evaluate(() => KitaStore.progress.missed.length) !== 1) errs.push(tag + ' missed not deduped');
+    await p.goto(base + '#learn'); await p.reload();
+    if (!(await p.locator('a[href="#review"]').innerText()).includes('(1)')) errs.push(tag + ' Learn lacks Review mistakes (1)');
+    await p.goto(base + '#home'); await p.reload();
+    if (!(await p.locator('.today').innerText()).includes('1 mistake') || !(await p.locator('.today a[href="#tool-journal"]').count()) || !(await p.locator('.today a[href^="#lesson-"]').count())) errs.push(tag + ' Today card wrong');
+    if (w === 390) await p.screenshot({ path: path.resolve(__dirname, '../shots/learn2-home.png') });
+    await p.goto(base + '#review'); await p.reload(); await p.waitForSelector('#rv .opt');
+    if (!(await p.locator('#rv').innerText()).includes(g.cards[q].q)) errs.push(tag + ' review does not show the missed quiz');
+    await p.click('#rv [data-qo="' + wrong + '"]'); await p.waitForSelector('#rvnext:not([hidden])');
+    if (w === 390) await p.screenshot({ path: path.resolve(__dirname, '../shots/learn2-review.png') });
+    await p.click('#rv [data-qo="' + qa + '"]');
+    if (await p.evaluate(() => KitaStore.progress.missed.length) !== 0) errs.push(tag + ' right answer did not clear the miss');
+    await p.click('#rvnext');
+    if (!(await p.locator('#rv').innerText()).includes('All done')) errs.push(tag + ' review has no done state');
+    await p.goto(base + '#learn'); await p.reload();
+    if (await p.locator('a[href="#review"]').count()) errs.push(tag + ' Review entry still shown at 0');
+    await ctx.close();
+  }
   await b.close();
   const c = require('node:child_process').spawnSync('node', [path.resolve(__dirname, 'contrast.js')], { encoding: 'utf8' }); // text contrast >= 4.5:1, both themes
   if (c.status) errs.push('contrast:\n' + c.stderr);
