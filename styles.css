@@ -136,3 +136,12 @@ main>h2{margin:28px 0 12px}
 .pager i{transition:transform .3s cubic-bezier(.3,1.4,.5,1),background-color .2s}
 .pager i.on{transform:scaleX(2.4)}
 .nav2 .btn[disabled]{transition:opacity .2s}
+
+/* ---- Responsiveness ---- */
+a,button,input,select,textarea,summary,[role=checkbox]{touch-action:manipulation}
+.scroller,.snap{overscroll-behavior-x:contain}
+/* press-in is near instant; the springy transition only plays on release */
+.btn:active,.item:active,.list a:active,.back:active,.tabs a:active,.navlist a:active,.sidec a:active,.seg button:active,.tool-chip:active,.chk button:active,.viz .opt:active,.viz .cd:active{transition-duration:.05s}
+/* below-the-fold home blocks are skipped until near the screen */
+.mk,.pick{content-visibility:auto;contain-intrinsic-size:auto 180px}
+@media (prefers-reduced-motion:reduce){.tabs{-webkit-backdrop-filter:none;backdrop-filter:none}}

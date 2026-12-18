@@ -51,7 +51,7 @@
   const field = (tool, id, label, val, extra) => '<div class="stack" style="gap:4px"><label for="tool-' + tool + '-' + id + '">' + label + '</label><input id="tool-' + tool + '-' + id + '" value="' + esc(val) + '" ' + (extra || '') + ' inputmode="decimal"></div>';
   const num = (el, id, tool) => { const v = el.querySelector('#tool-' + tool + '-' + id).value.replace(/[,\u20B1\s]/g, ''); return v === '' ? NaN : Number(v); };
   const fx = () => window.KitaVisuals.fx;
-  const live = (el, fn) => { const o = el.querySelector('.tool-out'), run = () => { const old = o.textContent; fn(); fx().count(o, old); }; el.addEventListener('input', run, { signal: el._tAb.signal }); fn(); };
+  const live = (el, fn) => { const o = el.querySelector('.tool-out'); let q = 0, run = () => { q = 0; const old = o.textContent; fn(); fx().count(o, old); }; el.addEventListener('input', () => { if (!q) q = requestAnimationFrame(run); }, { signal: el._tAb.signal }); fn(); }; // one recompute per frame
   const shell = (el, title, body, out) => { el.innerHTML = '<div class="stack"><div class="card stack">' + body + '</div><div class="card stack tool-out" aria-live="polite">' + out + '</div></div>'; return el.querySelector('.tool-out'); };
   const big = (t, c) => '<p class="tool-big num"' + (c ? ' style="color:' + c + '"' : '') + '>' + t + '</p>';
 

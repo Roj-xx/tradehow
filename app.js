@@ -163,13 +163,15 @@
   }
 
   // ---- shell: nav, render, routing ----
+  const navCache = {};
+  const setHtml = (id, h) => { if (navCache[id] !== h) { navCache[id] = h; document.getElementById(id).innerHTML = h; return true; } return false; }; // untouched when unchanged
   function drawNav(active, courseId) {
-    const link = (n, cls) => '<a href="#' + n[0] + '"' + (active === n[0] ? ' aria-current="page"' : '') + '>' + ic(n[2], 24) + '<span>' + n[1] + '</span></a>';
-    document.getElementById('side-nav').innerHTML = NAV.map(link).join('');
-    document.getElementById('tab-nav').innerHTML = NAV.map(link).join('');
-    if (S.nav !== null && S.nav !== active) document.querySelectorAll('[aria-current=page] svg').forEach(v => v.classList.add('pop'));
+    const link = n => '<a href="#' + n[0] + '"' + (active === n[0] ? ' aria-current="page"' : '') + '>' + ic(n[2], 24) + '<span>' + n[1] + '</span></a>';
+    const h = NAV.map(link).join('');
+    setHtml('side-nav', h);
+    if (setHtml('tab-nav', h) && S.nav !== null && S.nav !== active) document.querySelectorAll('[aria-current=page] svg').forEach(v => v.classList.add('pop'));
     S.nav = active;
-    document.getElementById('side-courses').innerHTML = active === 'learn' ? '<div class="sidec"><p>Courses</p>' + K.courses.map(c => '<a href="#course-' + c.id + '"' + (c.id === courseId ? ' aria-current="true"' : '') + '><span>' + c.title + '</span><span class="num">' + doneCount(c) + '/' + c.lessons.length + '</span></a>').join('') + '</div>' : '';
+    setHtml('side-courses', active === 'learn' ? '<div class="sidec"><p>Courses</p>' + K.courses.map(c => '<a href="#course-' + c.id + '"' + (c.id === courseId ? ' aria-current="true"' : '') + '><span>' + c.title + '</span><span class="num">' + doneCount(c) + '/' + c.lessons.length + '</span></a>').join('') + '</div>' : '');
   }
 
   // mark the page's blocks (and the children of lists/grids) as entrance units, each delayed a little more (capped)
@@ -214,6 +216,8 @@
     window.addEventListener('unhandledrejection', e => { if (e.reason && e.reason.kitaSave) e.preventDefault(); }); // already shown in the notice
     store.subscribe(() => { if (/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '')) S.dirty = true; else render(); });
     render();
+    // Inter only matters off Apple devices (base.css lists the system font first); load it after first paint so it never blocks
+    if (!/Mac|iPhone|iPad/.test(navigator.userAgent)) setTimeout(() => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap'; document.head.append(l); }, 300);
   }
   const hot = window.claude && window.claude.hot;
   if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});

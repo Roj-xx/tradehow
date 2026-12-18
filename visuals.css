@@ -80,12 +80,37 @@
 .viz .opt.wrong{background:color-mix(in srgb,var(--down) 14%,var(--card2));border-color:var(--downBadge)}
 .viz .qres{font-size:15px;line-height:1.4}
 /* art / stat */
-.viz .artbox{position:relative;height:var(--h);border-radius:16px;display:grid;place-items:center;color:var(--tone);background:color-mix(in srgb,var(--tone) 14%,transparent);overflow:hidden}
-.viz .artbox .deco{position:absolute;right:14px;bottom:12px;opacity:.35}
-.viz .statbox{height:var(--h);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:var(--card2);border-radius:16px}
+.viz .artbox{position:relative;height:var(--h);border-radius:16px;display:grid;place-items:center;color:var(--tone);background:color-mix(in srgb,var(--tone) 14%,var(--card));overflow:hidden}
+.viz .scene{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.viz .artbox:hover .scene,.viz .artbox:active .scene{transform:scale(1.04)}
+.viz .statbox{height:var(--h);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:var(--card2);border-radius:16px}
 .viz .statn{font-weight:700;line-height:1;letter-spacing:-.03em;text-align:center;max-width:100%}
-.viz .statn.l{font-size:68px}.viz .statn.m{font-size:42px}.viz .statn.s{font-size:30px}
-.viz .statln{display:block;width:64px;height:4px;border-radius:4px;background:var(--accent)}
+.viz .statn.l{font-size:52px}.viz .statn.m{font-size:36px}.viz .statn.s{font-size:28px}
+.viz .ring{flex:none;overflow:visible}
+.viz .ring circle{fill:none;stroke-linecap:round}
+.viz .ring .trk{stroke:color-mix(in srgb,var(--ink2) 18%,transparent)}
+.viz .ring .arc{stroke:var(--accent);transform:rotate(-90deg);transform-origin:48px 48px;stroke-dasharray:var(--v) 100}
+.viz .ring .arc.dn{stroke:var(--down)}.viz .ring .arc.mid{stroke:var(--ink2)}.viz .ring .arc.lite{stroke:color-mix(in srgb,var(--accent) 35%,transparent)}
+/* art scene paint: a=tone b=mid tint c=light tint w=card n=neutral u=up d=down y=warn o=on tone; s+sX=stroke, wN=width */
+.scene .s{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:3}
+.scene .a{fill:var(--tone)}.scene .b{fill:color-mix(in srgb,var(--tone) 42%,var(--card2))}.scene .c{fill:color-mix(in srgb,var(--tone) 20%,var(--card2))}
+.scene .bgd{fill:color-mix(in srgb,var(--tone) 11%,var(--card2));opacity:.85}.scene .w{fill:var(--card2)}.scene .n{fill:color-mix(in srgb,var(--ink2) 35%,var(--card2))}.scene .u{fill:var(--up)}.scene .d{fill:var(--down)}.scene .y{fill:var(--warn)}.scene .o{fill:var(--onBadge)}
+.scene .sa{stroke:var(--tone)}.scene .sb{stroke:color-mix(in srgb,var(--tone) 42%,var(--card2))}.scene .sw{stroke:var(--card2)}.scene .sn{stroke:color-mix(in srgb,var(--ink2) 40%,var(--card2))}
+.scene .su{stroke:var(--up)}.scene .sd{stroke:var(--down)}.scene .so{stroke:var(--onBadge)}
+.scene .a.sa,.scene .a.s{stroke-linejoin:round}
+.scene .w2{stroke-width:2}.scene .w3{stroke-width:3}.scene .w4{stroke-width:4}.scene .w5{stroke-width:5}.scene .w6{stroke-width:6}.scene .w7{stroke-width:7}.scene .w8{stroke-width:8}.scene .w10{stroke-width:10}
+.scene .tx{text-anchor:middle;dominant-baseline:central;font-weight:700;font-family:var(--font)}
+/* entrance and idle motion (transform/translate/opacity only; base.css switches animation off under prefers-reduced-motion) */
+.lc.act .viz .scene .p{animation:rise .6s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--d,0)*90ms)}
+.lc.act .viz .scene>.bgd:first-child{transform-box:fill-box;transform-origin:center;animation:pop .7s cubic-bezier(.2,.8,.2,1) backwards}
+.lc.act .viz .ring .arc{animation:ring .9s cubic-bezier(.3,.1,.2,1) .1s backwards}
+.viz .scene .fl{animation:fl 3.6s ease-in-out infinite alternate}
+.viz .scene .rk{transform-origin:100px 40px;animation:rock 3.2s ease-in-out infinite alternate}
+.viz .scene .pl{animation:pulse 1.8s ease-in-out infinite}
+@keyframes fl{to{translate:0 -3px}}
+@keyframes rock{from{rotate:-1.6deg}to{rotate:1.6deg}}
+@keyframes pulse{50%{opacity:.35}}
+@keyframes ring{from{stroke-dasharray:0 100}}
 /* spread / pair */
 .viz .lad{display:flex;flex-direction:column;gap:6px}
 .viz .rowp{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-radius:14px;background:var(--card2);font-size:17px}
