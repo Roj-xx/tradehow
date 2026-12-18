@@ -1,6 +1,7 @@
 :root{
+--btn:light-dark(#0064d1,#0a6cdb);
 /* gradients: one place, Apple-tasteful; text sits on flat or deepened colours so contrast holds */
---g-btn:linear-gradient(180deg,var(--accent),color-mix(in srgb,var(--accent) 78%,#000));
+--g-btn:linear-gradient(180deg,var(--btn),color-mix(in srgb,var(--btn) 82%,#000));
 --g-btn-hi:inset 0 1px 0 rgba(255,255,255,.24);
 --g-card:linear-gradient(180deg,light-dark(#fff,#262629),var(--card) 70%);
 --g-pick:linear-gradient(160deg,color-mix(in srgb,var(--accent) 10%,var(--accentSoft)),var(--accentSoft) 70%);
@@ -26,7 +27,7 @@ main>h2{margin:28px 0 12px}
 .navlist a[aria-current=page]{background:var(--accentSoft);color:var(--accentInk)}
 .sidec{margin-top:24px;display:flex;flex-direction:column;gap:2px}
 .sidec p{padding:0 10px 6px;font-size:13px;font-weight:600;color:var(--ink2)}
-.sidec a{display:flex;justify-content:space-between;gap:8px;min-height:40px;align-items:center;padding:0 10px;border-radius:10px;color:var(--ink);text-decoration:none;font-size:15px}
+.sidec a{display:flex;justify-content:space-between;gap:8px;min-height:44px;align-items:center;padding:0 10px;border-radius:10px;color:var(--ink);text-decoration:none;font-size:15px}
 .sidec a[aria-current=true]{background:var(--card2);font-weight:600}
 .sidec a span:last-child{color:var(--ink2);font-size:13px}
 
@@ -54,7 +55,7 @@ main>h2{margin:28px 0 12px}
 .stage .circ{position:absolute;left:0;top:0}
 .stage.now .circ{border-color:var(--accent);color:var(--accent);box-shadow:0 0 0 4px var(--accentSoft)}
 .stage.lock{color:var(--ink2)}
-.stage h3{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-height:28px}
+.stage .h3{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-height:28px}
 .stage .prog{margin-top:6px;font-weight:600;font-size:15px}
 .here{color:var(--accent);font-size:13px;font-weight:600}
 .cta{margin-top:20px}
@@ -205,3 +206,6 @@ button,.btn,.tabs a,.navlist a,.seg button,.chk button,.tool-chip{-webkit-user-s
 .tabs{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
 @media (min-width:900px){nav.side{height:100dvh}}
 @media (hover:none){.item:hover,.mk:hover{transform:none}}
+/* headings stay in order (h1 > h2) but list titles keep the smaller look */
+h2.h3{font-size:17px;font-weight:600;letter-spacing:0;line-height:1.25}
+.sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}

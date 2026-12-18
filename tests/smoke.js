@@ -73,7 +73,7 @@ const shot = ['lesson-' + K.courses.find(c => c.id === 'risk').lessons.find(l =>
     await p.fill('#learn-q', 'stop'); await p.waitForTimeout(100);
     if (!(await p.locator('#learn-res a[href^="#lesson-"]').evaluateAll(as => as.some(a => /stop/i.test(a.textContent))))) errs.push(tag + ' search stop found no stop lesson');
     if (await p.locator('#learn-all').isVisible()) errs.push(tag + ' courses still visible while searching');
-    await p.fill('#learn-q', 'zzzqq'); if (!(await p.locator('#learn-res').innerText()).includes('No lesson')) errs.push(tag + ' no empty-state');
+    await p.fill('#learn-q', 'zzzqq'); await p.waitForTimeout(100); if (!(await p.locator('#learn-res').innerText()).includes('No lesson')) errs.push(tag + ' no empty-state');
     await p.fill('#learn-q', 'STOP'); await p.press('#learn-q', 'Enter'); await p.waitForTimeout(150);
     if (!(await p.evaluate(() => location.hash)).startsWith('#lesson-')) errs.push(tag + ' Enter did not open first result');
     await p.goto(base + '#learn'); await p.reload(); await p.fill('#learn-q', 'x'); await p.fill('#learn-q', '');
@@ -108,11 +108,11 @@ const shot = ['lesson-' + K.courses.find(c => c.id === 'risk').lessons.find(l =>
   {
     const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 }), p = await ctx.newPage();
     p.on('pageerror', e => errs.push('askcard pageerror: ' + e));
-    await p.addInitScript(() => { window.claude = { use: async () => null }; });
+    await p.addInitScript(() => { window.claude = { use: async () => null }; let v = ''; Object.defineProperty(window, '__kitaAskContext', { get: () => v, set: x => { if (x) window.__ctxSeen = x; v = x; } }); });
     await p.goto(base + '#lesson-ai-limits'); await p.reload();
     await p.locator('.lc.act .askcard').click();
     await p.waitForFunction(() => location.hash === '#ask', null, { timeout: 3000 }).catch(() => errs.push('ask button did not land on #ask'));
-    const c = await p.evaluate(() => window.__kitaAskContext);
+    const c = await p.evaluate(() => window.__ctxSeen); // the Ask view clears it once used
     if (!c || !c.includes('What AI cannot do') || !c.includes('It cannot predict prices')) errs.push('ask context wrong: ' + c);
     await ctx.close();
   }
@@ -193,6 +193,8 @@ const shot = ['lesson-' + K.courses.find(c => c.id === 'risk').lessons.find(l =>
     await ctx.close();
   }
   await b.close();
+  const c = require('node:child_process').spawnSync('node', [path.resolve(__dirname, 'contrast.js')], { encoding: 'utf8' }); // text contrast >= 4.5:1, both themes
+  if (c.status) errs.push('contrast:\n' + c.stderr);
   if (errs.length) { console.error(errs.join('\n')); process.exit(1); }
   console.log('smoke: ok (' + routes.length + ' routes x 4)');
 })();

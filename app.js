@@ -79,7 +79,7 @@
   const guideDone = g => g.steps.filter((s, i) => P().steps[g.id + ':' + i]).length;
   const bar = (a, b) => '<div class="bar" role="img" aria-label="' + a + ' of ' + b + '"><i' + (a ? '' : ' class="z"') + ' style="transform:translateX(-' + (b ? 100 - Math.round(100 * a / b) : 100) + '%)"></i></div>';
   const srcLinks = ids => { const l = (ids || []).map(i => K.sources[i]).filter(s => s && /^https:\/\//.test(s.url)); return l.length ? '<div class="src">' + l.map(s => '<a href="' + s.url + '" target="_blank" rel="noopener">' + s.name + '</a>').join('') + '</div>' : ''; };
-  const item = (href, icon, title, sub, extra) => '<a class="item" href="' + href + '"><span class="tile">' + ic(icon, 24) + '</span><span class="grow"><h3>' + title + '</h3><span class="small muted">' + sub + '</span>' + (extra || '') + '</span><span class="chev">' + chevR + '</span></a>';
+  const item = (href, icon, title, sub, extra) => '<a class="item" href="' + href + '"><span class="tile">' + ic(icon, 24) + '</span><span class="grow"><h2 class="h3">' + title + '</h2><span class="small muted">' + sub + '</span>' + (extra || '') + '</span><span class="chev">' + chevR + '</span></a>';
   const back = (href, label) => '<a class="back" href="' + href + '">' + chevL + '<span class="bl">' + label + '</span></a>';
   // Learn search: plain substring over lesson titles and card text, case and accent blind
   const norm = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -87,7 +87,7 @@
   function searchHtml(q) {
     q = norm(q).trim(); if (!q) return '';
     const hits = [];
-    K.courses.forEach(c => c.lessons.forEach(l => { if (lessonText(l).includes(q)) hits.push('<a href="#lesson-' + l.id + '"><span class="grow" style="flex:1"><h3>' + esc(l.title) + '</h3><span class="small muted">' + esc(c.title) + ' · ' + l.mins + ' min</span></span><span class="chev">' + chevR + '</span></a>'); }));
+    K.courses.forEach(c => c.lessons.forEach(l => { if (lessonText(l).includes(q)) hits.push('<a href="#lesson-' + l.id + '"><span class="grow" style="flex:1"><h2 class="h3">' + esc(l.title) + '</h2><span class="small muted">' + esc(c.title) + ' · ' + l.mins + ' min</span></span><span class="chev">' + chevR + '</span></a>'); }));
     return hits.length ? '<p class="small muted" role="status">' + hits.length + (hits.length === 1 ? ' lesson' : ' lessons') + '</p><div class="list">' + hits.join('') + '</div>' : '<p class="muted" role="status">No lesson matches that. Try a shorter word, like "stop" or "risk".</p>';
   }
 
@@ -128,23 +128,23 @@
     else { const g = K.guides.find(x => guideDone(x) < x.steps.length); if (g) cta = '<a class="btn btn-primary btn-block cta" href="#guide-' + g.id + '">Continue: ' + g.title + '</a>'; }
     const st = K.path.map((p, i) => {
       const d = info[i].done, now = i === cur, cls = d ? 'done' : now ? 'now' : 'lock';
-      return '<div class="stage ' + cls + '"><span class="circ' + (d ? ' done' : '') + '">' + (d ? tick : '') + '</span><h3>' + p.title + (p.free ? '<span class="pill badge-soft">Free</span>' : '') + (now ? '<span class="here">You are here</span>' : '') + '</h3><p class="small muted">' + p.b + '</p><p class="prog num">' + info[i].text + '</p></div>';
+      return '<div class="stage ' + cls + '"><span class="circ' + (d ? ' done' : '') + '">' + (d ? tick : '') + '</span><h2 class="h3">' + p.title + (p.free ? '<span class="pill badge-soft">Free</span>' : '') + (now ? '<span class="here">You are here</span>' : '') + '</h2><p class="small muted">' + p.b + '</p><p class="prog num">' + info[i].text + '</p></div>';
     }).join('');
-    const truths = K.home.truths.map(c => '<div class="truth">' + V.render(c) + '<h3>' + c.t + '</h3><p class="small">' + c.b + '</p>' + srcLinks(c.src) + '</div>').join('');
+    const truths = K.home.truths.map(c => '<div class="truth">' + V.render(c) + '<h2 class="h3">' + c.t + '</h2><p class="small">' + c.b + '</p>' + srcLinks(c.src) + '</div>').join('');
     const L = K.markets.labels;
-    const rows = K.markets.rows.map(r => '<div class="card mk"><div class="head"><h3>' + r.name + '</h3><span class="pill badge-soft">' + r.verdict + '</span></div><p class="small muted">' + r.note + '</p>' +
+    const rows = K.markets.rows.map(r => '<div class="card mk"><div class="head"><h2 class="h3">' + r.name + '</h2><span class="pill badge-soft">' + r.verdict + '</span></div><p class="small muted">' + r.note + '</p>' +
       Object.keys(L).map(k => '<div class="rate"><span>' + L[k] + '</span><span class="dots" role="img" aria-label="' + r.scores[k] + ' of 5">' + [1, 2, 3, 4, 5].map(n => '<i' + (n <= r.scores[k] ? ' class="on"' : '') + '></i>').join('') + '</span></div>').join('') + '</div>').join('');
     return '<h1>Your trading path</h1><div class="stages">' + st + '</div>' + cta + '<h2>Three truths before you start</h2><div class="snap">' + truths + '</div><h2>Which market fits you</h2><div class="cards two">' + rows + '</div><div class="pick">' + K.markets.pick + '</div><p class="cta"><a href="#sources">See all sources</a></p>';
   }
   const ext = svg('<path d="M8 16 16 8M9 8h7v7"/>');
-  const vlink = (v, note) => '<a class="vid" href="' + v.url + '" target="_blank" rel="noopener"><span class="tile">' + ic('play', 24) + '</span><span class="grow"><h3>' + v.title + '</h3><span class="small muted">' + (v.channel ? v.channel + (note ? ' · ' + v.note : '') : (note ? v.note : 'YouTube')) + '</span></span><span class="ext">' + ext + '</span></a>';
+  const vlink = (v, note) => '<a class="vid" href="' + v.url + '" target="_blank" rel="noopener"><span class="tile">' + ic('play', 24) + '</span><span class="grow"><h2 class="h3">' + v.title + '</h2><span class="small muted">' + (v.channel ? v.channel + (note ? ' · ' + v.note : '') : (note ? v.note : 'YouTube')) + '</span></span><span class="ext">' + ext + '</span></a>';
   const videosOf = id => (K.videos || []).filter(v => /^https:\/\//.test(v.url) && v.lessons.includes(id));
   const learnV = () => '<h1>Learn</h1><form class="lsearch" role="search" autocomplete="off"><input type="search" id="learn-q" placeholder="Search lessons" aria-label="Search lessons" enterkeyhint="search" autocapitalize="none" autocorrect="off" spellcheck="false"><div id="learn-res" aria-live="polite"></div></form><div id="learn-all"><div class="cards two">' + item('#book', 'book', 'Read it as a book', 'Every lesson, guide and chart, page by page. Download the PDF to print.') + K.courses.map(c => item('#course-' + c.id, c.icon, c.title, c.blurb, '<span class="small num">' + doneCount(c) + ' of ' + c.lessons.length + ' done</span>' + bar(doneCount(c), c.lessons.length))).join('') + '</div>' +
     '<h2>Videos</h2><p class="muted lead">Free videos worth your time. They open in a new tab.</p><div class="cards two">' + (K.videos || []).filter(v => /^https:\/\//.test(v.url)).map(v => vlink(v, 1)).join('') + '</div></div>';
-  const courseV = c => back('#learn', 'Learn') + '<h1>' + c.title + '</h1><p class="muted lead">' + c.blurb + '</p><div class="list">' + c.lessons.map((l, i) => '<a href="#lesson-' + l.id + '"><span class="circ' + (lessonDone(l) ? ' done' + (S.pop === l.id ? ' pop' : '') : '') + '">' + (lessonDone(l) ? tick : i + 1) + '</span><span class="grow" style="flex:1"><h3>' + l.title + '</h3><span class="small muted">' + l.mins + ' min</span></span><span class="muted">' + chevR + '</span></a>').join('') + '</div>';
+  const courseV = c => back('#learn', 'Learn') + '<h1>' + c.title + '</h1><p class="muted lead">' + c.blurb + '</p><div class="list">' + c.lessons.map((l, i) => '<a href="#lesson-' + l.id + '"><span class="circ' + (lessonDone(l) ? ' done' + (S.pop === l.id ? ' pop' : '') : '') + '">' + (lessonDone(l) ? tick : i + 1) + '</span><span class="grow" style="flex:1"><h2 class="h3">' + l.title + '</h2><span class="small muted">' + l.mins + ' min</span></span><span class="muted">' + chevR + '</span></a>').join('') + '</div>';
   const setupV = () => '<h1>Setup</h1><p class="muted lead">Step-by-step guides for the Philippines</p><div class="cards two">' + K.guides.map(g => item('#guide-' + g.id, g.icon, g.title, g.blurb, '<span class="small num">' + guideDone(g) + ' of ' + g.steps.length + ' steps done</span>' + bar(guideDone(g), g.steps.length))).join('') + '</div>';
   const toolsV = () => '<h1>Tools</h1><div class="cards two">' + T.list.map(t => item('#tool-' + t.id, t.icon, t.title, t.blurb)).join('') + '</div>';
-  const guideV = g => back('#setup', 'Setup') + '<h1>' + g.title + '</h1><p class="muted lead">' + g.blurb + '</p><div class="stack">' + g.steps.map((s, i) => '<div class="card chk"><button type="button" data-step="' + g.id + ':' + i + '" role="checkbox" aria-checked="' + !!P().steps[g.id + ':' + i] + '" aria-label="Mark step done: ' + esc(s.t) + '"><span class="circ' + (P().steps[g.id + ':' + i] ? ' done' + (S.pop === g.id + ':' + i ? ' pop' : '') : '') + '">' + (P().steps[g.id + ':' + i] ? tick : '') + '</span></button><div class="txt"><h3>' + s.t + '</h3><p class="small">' + s.b + '</p>' + srcLinks(s.src) + '</div></div>').join('') + '</div>';
+  const guideV = g => back('#setup', 'Setup') + '<h1>' + g.title + '</h1><p class="muted lead">' + g.blurb + '</p><div class="stack">' + g.steps.map((s, i) => '<div class="card chk"><button type="button" data-step="' + g.id + ':' + i + '" role="checkbox" aria-checked="' + !!P().steps[g.id + ':' + i] + '" aria-label="Mark step done: ' + esc(s.t) + '"><span class="circ' + (P().steps[g.id + ':' + i] ? ' done' + (S.pop === g.id + ':' + i ? ' pop' : '') : '') + '">' + (P().steps[g.id + ':' + i] ? tick : '') + '</span></button><div class="txt"><h2 class="h3">' + s.t + '</h2><p class="small">' + s.b + '</p>' + srcLinks(s.src) + '</div></div>').join('') + '</div>';
   function wireGuide() { main.querySelectorAll('[data-step]').forEach(b => b.addEventListener('click', () => { S.pop = b.dataset.step; store.toggleStep(b.dataset.step).catch(() => {}); })); }
 
   const capCls = (c, i, j) => j === i ? 'cur' : lessonDone(c.lessons[j]) ? 'on' : '';
@@ -156,16 +156,17 @@
     return '<div class="topbar">' + back('#course-' + c.id, c.title) + '<span class="small muted">Lesson ' + (i + 1) + ' of ' + c.lessons.length + '</span></div><div class="caps" aria-hidden="true">' +
       c.lessons.map((x, j) => '<i class="' + capCls(c, i, j) + '"></i>').join('') + '</div><h1>' + l.title + '</h1>' +
       '<div class="scroller" tabindex="0" role="region" aria-label="Lesson cards">' + cards + '</div><div class="pager" aria-hidden="true">' + l.cards.map(() => '<i></i>').join('') + '</div>' +
-      '<div class="nav2"><button type="button" class="btn" id="prev">Previous</button><button type="button" class="btn btn-primary" id="next">Next</button></div>' +
+      '<p class="sr" id="card-live" role="status"></p><div class="nav2"><button type="button" class="btn" id="prev">Previous</button><button type="button" class="btn btn-primary" id="next">Next</button></div>' +
       (videosOf(l.id).length ? '<div class="watch"><h2>Watch</h2>' + videosOf(l.id).map(v => vlink(v)).join('') + '</div>' : '');
   }
   function wireLesson(c, i) {
     const l = c.lessons[i], sc = main.querySelector('.scroller'), cards = [...sc.children], dots = [...main.querySelectorAll('.pager i')];
     const prev = main.querySelector('#prev'), nextB = main.querySelector('#next'), last = cards.length - 1;
     let cur = 0;
-    const paint = () => { cards.forEach((x, j) => x.classList.toggle('act', j === cur)); dots.forEach((d, j) => d.classList.toggle('on', j === cur)); prev.disabled = cur === 0; nextB.textContent = cur === last ? 'Mark as done' : 'Next'; };
+    const live = main.querySelector('#card-live'), titles = l.cards.map(k => k.t || k.q || 'Quiz');
+    const paint = () => { cards.forEach((x, j) => { x.classList.toggle('act', j === cur); x.inert = j !== cur; }); if (live.dataset.on) live.textContent = 'Card ' + (cur + 1) + ' of ' + cards.length + ': ' + titles[cur]; dots.forEach((d, j) => d.classList.toggle('on', j === cur)); prev.disabled = cur === 0; nextB.textContent = cur === last ? 'Mark as done' : 'Next'; };
     const go = j => {
-      cur = Math.max(0, Math.min(last, j)); S.lock = Date.now() + 500; paint();
+      live.dataset.on = 1; cur = Math.max(0, Math.min(last, j)); S.lock = Date.now() + 500; paint();
       sc.scrollTo({ left: cards[cur].offsetLeft, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
     };
     sc.addEventListener('scroll', () => { if (Date.now() < S.lock) return; const j = Math.round(sc.scrollLeft / (cards[0].offsetWidth + 16)); if (j !== cur) { cur = Math.min(last, j); paint(); } });
@@ -240,8 +241,9 @@
     window.claude?.hot?.snapshot?.(() => ({ hash: location.hash, fields: S.fields }));
     document.addEventListener('input', e => { if (e.target.id) S.fields[e.target.id] = e.target.value; });
     const learnSearch = () => { const q = document.getElementById('learn-q'); if (!q) return; const all = document.getElementById('learn-all'), on = q.value.trim() !== ''; all.hidden = on; document.getElementById('learn-res').innerHTML = on ? searchHtml(q.value) : ''; };
-    document.addEventListener('input', e => { if (e.target.id === 'learn-q') learnSearch(); });
-    document.addEventListener('submit', e => { if (e.target.classList.contains('lsearch')) { const a = e.target.querySelector('.list a'); if (a) location.hash = a.getAttribute('href'); } });
+    let sRaf = 0; // one search render per frame, however fast the typing
+    document.addEventListener('input', e => { if (e.target.id !== 'learn-q') return; if (!e.target.value) return learnSearch(); if (!sRaf) sRaf = requestAnimationFrame(() => { sRaf = 0; learnSearch(); }); });
+    document.addEventListener('submit', e => { if (e.target.classList.contains('lsearch')) { learnSearch(); const a = e.target.querySelector('.list a'); if (a) location.hash = a.getAttribute('href'); } });
     document.addEventListener('submit', e => { e.preventDefault(); [...e.target.elements].forEach(x => { if (x.id) delete S.fields[x.id]; }); });
     document.addEventListener('focusout', () => { if (S.dirty) setTimeout(() => { if (!document.activeElement || !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) { S.dirty = false; render(); } }); });
     window.addEventListener('hashchange', render);

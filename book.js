@@ -148,7 +148,7 @@
     return pgs;
   }
 
-  const SPINE = '<svg viewBox="0 0 24 24" width="56" height="56" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4v3M8 17v3M16 8v3M16 15v3"/><rect x="6" y="7" width="4" height="10" rx="1"/><rect x="14" y="11" width="4" height="4" rx="1"/></svg>';
+  const SPINE = '<svg aria-hidden="true" viewBox="0 0 24 24" width="56" height="56" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4v3M8 17v3M16 8v3M16 15v3"/><rect x="6" y="7" width="4" height="10" rx="1"/><rect x="14" y="11" width="4" height="4" rx="1"/></svg>';
   function sheet(i) {
     const p = pages()[i]; if (!p) return '<div class="bk-sheet bk-blank"></div>';
     const id = 'id="pg-' + p.n + '"';

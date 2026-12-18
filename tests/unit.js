@@ -97,5 +97,7 @@ require('../tools.js');
   assert.strictEqual(s.firstDate, '2026-01-01'); assert.strictEqual(s.lastDate, '2026-01-31'); assert.strictEqual(s.spanDays, 30);
   const z = T.stats([]); assert.strictEqual(z.count, 0); assert.strictEqual(z.winRate, 0); assert.strictEqual(z.firstDate, null); assert.strictEqual(z.spanDays, 0);
   const p = T.stats([{ pl: 0, risk: 10, followed: true, date: '2026-01-01' }]); assert.strictEqual(p.count, 1); assert.strictEqual(p.wins + p.losses, 0);
+  const csv = T.tradesCsv([{ date: '2026-01-02', market: '=SUM(A1)', mode: 'real', pl: -50, risk: 20, followed: false, note: 'say "hi", ok\nnext', createdAt: 2 }, { date: '2026-01-01', market: 'FX', mode: 'practice', pl: 80, risk: 20, followed: true, note: '', createdAt: 1 }]);
+  assert.strictEqual(csv, 'date,market,mode,result_php,risk_php,followed_rules,note\r\n"2026-01-01","FX","practice","80","20","yes",""\r\n"2026-01-02","\'=SUM(A1)","real","-50","20","no","say ""hi"", ok\nnext"\r\n');
   console.log('tools: ok');
 }

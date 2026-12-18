@@ -55,6 +55,10 @@
   const shell = (el, title, body, out) => { el.innerHTML = '<div class="stack"><div class="card stack">' + body + '</div><div class="card stack tool-out" aria-live="polite">' + out + '</div></div>'; return el.querySelector('.tool-out'); };
   const big = (t, c) => '<p class="tool-big num"' + (c ? ' style="color:' + c + '"' : '') + '>' + t + '</p>';
 
+  // Quote every cell; a leading = + - @ in free text is defused so Excel won't run it as a formula.
+  const csvCell = (v, text) => { let c = String(v == null ? '' : v); if (text && /^[=+\-@\t\r]/.test(c)) c = "'" + c; return '"' + c.replace(/"/g, '""') + '"'; };
+  const tradesCsv = tr => ['date,market,mode,result_php,risk_php,followed_rules,note'].concat([...tr].sort((a, b) => a.date.localeCompare(b.date) || a.createdAt - b.createdAt).map(t =>
+    [csvCell(t.date, 1), csvCell(t.market, 1), csvCell(t.mode), csvCell(t.pl), csvCell(t.risk), csvCell(t.followed ? 'yes' : 'no'), csvCell(t.note, 1)].join(','))).join('\r\n') + '\r\n';
   const tools = {
     risk(el) {
       const out = shell(el, 'Risk calculator', field('risk', 'account', 'Your money (\u20B1)', 5000) + field('risk', 'pct', 'Risk per trade (%)', 1) + field('risk', 'entry', 'Entry price (\u20B1)', 100) + field('risk', 'stop', 'Stop-loss price (\u20B1)', 95), '');
@@ -89,7 +93,7 @@
     journal(el) {
       const S = store(), d = new Date(), today = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
       let mode = 'practice';
-      el.innerHTML = '<div class="stack"><form class="card stack" id="tool-journal-form" novalidate>' +
+      el.innerHTML = '<div class="stack"><div class="card stack" id="tool-journal-nudge" hidden><p><strong>3 losses in a row.</strong> Take a break today \u2014 losing streaks are when rules get broken.</p><a class="btn" href="#guide-losing-streak">Read: after a losing streak</a></div><form class="card stack" id="tool-journal-form" novalidate>' +
         '<div class="stack" style="gap:4px"><label for="tool-journal-date">Date</label><input id="tool-journal-date" type="date" value="' + today + '"></div>' +
         '<div class="stack" style="gap:4px"><label for="tool-journal-market">Market</label><input id="tool-journal-market" placeholder="Crypto, forex, stocks" maxlength="40"></div>' +
         '<div class="seg" role="group" aria-label="Practice or real"><button type="button" data-mode="practice" aria-pressed="true">Practice</button><button type="button" data-mode="real" aria-pressed="false">Real</button></div>' +
@@ -97,7 +101,7 @@
         '<div class="row tool-chk"><input type="checkbox" id="tool-journal-followed" checked><label for="tool-journal-followed">I followed my rules</label></div>' +
         '<div class="stack" style="gap:4px"><label for="tool-journal-note">Note</label><textarea id="tool-journal-note" rows="2" maxlength="300"></textarea></div>' +
         '<p class="tool-warn" id="tool-journal-err" hidden></p><button class="btn btn-primary btn-block" type="submit">Add trade</button><p class="small muted" id="tool-journal-ok" role="status"></p><p class="tiny muted" id="tool-journal-where"></p></form>' +
-        '<div class="card stack" id="tool-journal-stats"></div><div class="card stack" id="tool-journal-list"></div></div>';
+        '<div class="card stack" id="tool-journal-stats"></div><div class="card stack" id="tool-journal-list"><div class="row"><button type="button" class="btn" id="tool-journal-csv" hidden>Export CSV</button><span class="small muted" id="tool-journal-csvst" role="status"></span></div></div></div>';
       const $ = id => el.querySelector('#tool-journal-' + id);
       el.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => { mode = b.dataset.mode; el.querySelectorAll('[data-mode]').forEach(x => x.setAttribute('aria-pressed', x === b)); }));
       $('form').addEventListener('submit', async e => {
@@ -113,9 +117,26 @@
       });
       const mk = (tag, cls, txt) => { const n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; };
       const seen = new Set(); let first = true;
+      const csvRow = $('csv').parentNode, csvSt = $('csvst');
+      (async () => {
+        let dl = null; try { dl = await window.claude?.use?.('downloads'); } catch (_) {}
+        if (!dl) { csvRow.style.display = 'none'; return; }
+        const b = $('csv'); b.hidden = false;
+        b.onclick = async () => {
+          b.disabled = true; csvSt.textContent = 'Preparing\u2026';
+          try {
+            if (!store().trades.length) { csvSt.textContent = 'No trades to export yet'; b.disabled = false; return; }
+            await dl.save({ filename: 'tradehow-journal-' + today + '.csv', data: new TextEncoder().encode(tradesCsv(store().trades)) });
+            csvSt.textContent = 'Saved';
+          } catch (err) { csvSt.textContent = /cancel|abort|dismiss/i.test((err && (err.name + ' ' + err.message)) || '') ? 'Export cancelled' : 'Couldn\u2019t export \u2014 try again'; }
+          b.disabled = false;
+        };
+      })();
       const draw = () => {
         const s = store(), tr = s.trades, where = { account: 'Saved to your Claude account, on all your devices', device: 'Saved on this device only' }[s.mode] || "Not saved \u2014 this view can't store data";
         $('where').textContent = where;
+        const lastThree = [...tr].sort((a, b) => a.date.localeCompare(b.date) || a.createdAt - b.createdAt).slice(-3);
+        $('nudge').hidden = !(lastThree.length === 3 && lastThree.every(x => x.pl < 0));
         const box = $('stats'), oldStats = box.textContent; box.replaceChildren(mk('h2', '', 'Your numbers'));
         for (const m of ['practice', 'real']) {
           const t = stats(tr.filter(x => x.mode === m)), row = mk('div', 'stack');
@@ -125,7 +146,7 @@
           box.append(row);
         }
         fx().count(box, oldStats);
-        const L = $('list'); L.replaceChildren(mk('h2', '', 'Your trades'));
+        const L = $('list'); L.replaceChildren(mk('h2', '', 'Your trades'), csvRow);
         if (!tr.length) L.append(mk('p', 'muted', 'Nothing here yet. Add your first trade above.'));
         [...tr].sort((a, b) => (b.date.localeCompare(a.date)) || (b.createdAt - a.createdAt)).forEach(t => {
           const row = mk('div', 'row tool-trade'), info = mk('div', 'stack'), del = mk('button', 'btn', 'Delete');
@@ -320,5 +341,5 @@
     });
   }
 
-  window.KitaTools = { list, render, renderAsk, calc, stats, cleanup };
+  window.KitaTools = { list, render, renderAsk, calc, stats, cleanup, tradesCsv };
 })();

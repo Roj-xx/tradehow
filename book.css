@@ -1,5 +1,5 @@
 /* Book mode. A sheet is designed at 400x566 px; the flipbook scales it with --s, print.html zooms it to A4. */
-.bk{display:flex;flex-direction:column;gap:10px;height:calc(100dvh - 150px);min-height:420px;max-width:1400px;margin:0 auto}
+.bk{display:flex;flex-direction:column;gap:10px;height:calc(100dvh - 150px);min-height:min(420px,calc(100dvh - 90px));max-width:1400px;margin:0 auto}
 .bk-bar{display:flex;align-items:center;gap:10px;justify-content:space-between}
 .bk-bar .btn{padding:0 14px;min-height:44px}.bk-status{flex:1;text-align:center}
 .bk-stage{position:relative;flex:1;overflow:hidden;touch-action:pan-y;border-radius:var(--r);background:var(--card);user-select:none;-webkit-user-select:none;min-height:0}
@@ -23,7 +23,7 @@
 .bk-nav .btn{min-width:56px;font-size:26px;line-height:1;padding:0 18px}
 .bk-nav .btn:disabled{opacity:.35}
 .bk-num{min-width:92px;text-align:center;color:var(--ink2);font-size:15px;white-space:nowrap}
-.bk-pg{width:4.2ch;min-height:36px;padding:0 4px;font:inherit;font-size:16px;text-align:center;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;-moz-appearance:textfield}
+.bk-pg{width:4.2ch;min-width:44px;min-height:44px;padding:0 4px;font:inherit;font-size:16px;text-align:center;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;-moz-appearance:textfield}
 .bk-pg:focus{outline:2px solid var(--accent);outline-offset:1px}
 /* the sheet */
 .bk-sheet{position:relative;width:400px;height:566px;background:var(--card2);color:var(--ink);font:15px/1.4 var(--font);overflow:hidden;display:flex;flex-direction:column;box-shadow:0 1px 3px rgba(0,0,0,.18),0 0 0 1px var(--line);border-radius:3px;padding:30px 28px 0}
@@ -67,8 +67,8 @@
 .bk-ref{color:var(--ink);text-decoration:none}
 .bk-body p .bk-ref,.bk-lead .bk-ref{color:var(--accentInk);text-decoration:underline}
 /* cover */
-.bk-cover{align-items:center;justify-content:center;text-align:center;gap:14px;padding:40px 36px;background:radial-gradient(120% 70% at 50% 0%,rgba(90,200,250,.35),transparent 60%),linear-gradient(160deg,#0a84ff 0%,#0050c8 55%,#1d1b6b 100%);color:#fff}
-.bk-cover .bk-date,.bk-cover .bk-disc{color:rgba(255,255,255,.82)!important}
+.bk-cover{align-items:center;justify-content:center;text-align:center;gap:14px;padding:40px 36px;background:radial-gradient(120% 70% at 50% 0%,rgba(90,200,250,.16),transparent 60%),linear-gradient(160deg,#0a56bd 0%,#0050c8 55%,#1d1b6b 100%);color:#fff}
+.bk-cover .bk-date,.bk-cover .bk-disc{color:#fff!important}
 .bk-cover .bk-mark{background:linear-gradient(180deg,rgba(255,255,255,.32),rgba(255,255,255,.12));box-shadow:inset 0 0 0 1px rgba(255,255,255,.35);filter:drop-shadow(0 6px 16px rgba(0,0,0,.25))}
 .bk-cover h1{font-size:46px}
 .bk-mark{display:inline-flex;width:96px;height:96px;border-radius:26px;background:var(--accent);color:#fff;align-items:center;justify-content:center}

@@ -144,9 +144,9 @@
 .viz .nw{white-space:nowrap}
 .viz .lb.tag{background:color-mix(in srgb,var(--card2) 88%,transparent);padding:1px 6px;border-radius:6px}
 .viz .seg{background:color-mix(in srgb,var(--ink) 9%,var(--card))}
-.viz .seg button[aria-pressed=true]{background:var(--accent);color:#fff}
+.viz .seg button[aria-pressed=true]{background:var(--btn);color:#fff}
 .viz .ovl i{outline:0;border-radius:0}
-.viz .lb.dn{color:var(--downBadge)}
+.viz .lb.dn{color:light-dark(var(--downBadge),#ff6961)}
 
 /* ---- Motion (keyframes live in styles.css). Charts replay each time their lesson card becomes the current one ---- */
 .lc.act .viz .cd,.lc.act .viz .cdl{transform-origin:50% 100%;animation:growY .55s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--c,0)*45ms)}

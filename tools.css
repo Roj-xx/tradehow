@@ -5,7 +5,7 @@
 .tool-chip{font-size:15px;font-weight:500}
 #ask-out[hidden]{display:none}
 .card .btn,.card .tool-chip{background:var(--card2)}
-.card .btn-primary{background:var(--accent)}
+.card .btn-primary{background:var(--btn)}
 .tool-chk{min-height:44px;align-items:center}
 .tool-chk label{min-height:44px;display:inline-flex;align-items:center}
 .card[hidden]{display:none}
