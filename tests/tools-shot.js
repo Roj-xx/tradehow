@@ -42,7 +42,7 @@ const FAKE = `window.__calls = 0; window.claude = { use: async () => { const s =
     await p.click('[data-t=plan]'); await p.fill('#tool-plan-market', 'Crypto'); await p.click('#tool-plan-go');
     await p.waitForFunction(() => document.querySelector('#tool-plan-text') && document.querySelector('#tool-plan-text').value.includes('Risk: 1%'));
     await p.click('#tool-plan-save'); await p.click('#tool-plan-copy');
-    if (await p.evaluate(() => localStorage.getItem('kita.plan')) === null) errs.push('plan not saved');
+    if (!(await p.evaluate(() => KitaTools && document.querySelector('#tool-plan-text').value && /Saved/.test(document.querySelector('#tool-plan-save').parentNode.nextSibling.textContent)))) errs.push('plan not saved');
     await shot('plan');
     await p.click('[data-t=check]');
     for (const [k, v] of [['what', 'XYZ'], ['why', 'Rule: breakout'], ['entry', '100'], ['stop', '95'], ['target', '110'], ['account', '5000'], ['pct', '1']]) await p.fill('#tool-check-' + k, v);

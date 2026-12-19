@@ -5,7 +5,9 @@
     positionSize({ account, riskPct, entry, stop }) {
       if (!pos(account, riskPct, entry, stop) || stop >= entry) return null;
       const riskAmt = account * riskPct / 100, units = riskAmt / (entry - stop), value = units * entry;
-      return { riskAmt: r8(riskAmt), units: r8(units), value: r8(value), pctOfAccount: r8(value / account * 100) };
+      // a position worth more than the account needs borrowed money (leverage): cap it at what the account can buy
+      const capped = value > account, maxUnits = account / entry;
+      return { riskAmt: r8(riskAmt), units: r8(units), value: r8(value), pctOfAccount: r8(value / account * 100), capped, maxUnits: r8(maxUnits), cappedRisk: r8(maxUnits * (entry - stop)) };
     },
     expectancy({ winRate, avgWin, avgLoss, trades }) {
       const wins = Math.round(winRate * trades), perTrade = r8(winRate * avgWin - (1 - winRate) * avgLoss);
@@ -24,7 +26,7 @@
     return {
       count: n, wins: w.length, losses: l.length, winRate: n ? w.length / n : 0,
       avgWin: avg(w, sum(w)), avgLoss: avg(l, -sum(l)), expectancy: avg(trades, total),
-      avgR: avg(trades, trades.reduce((s, t) => s + t.pl / t.risk, 0)), total,
+      avgR: (r => avg(r, r.reduce((s, t) => s + t.pl / t.risk, 0)))(trades.filter(t => t.risk > 0)), total,
       followedRate: n ? trades.filter(t => t.followed).length / n : 0,
       firstDate: n ? dates[0] : null, lastDate: n ? dates[n - 1] : null,
       spanDays: n ? Math.round((day(dates[n - 1]) - day(dates[0])) / 864e5) : 0
@@ -33,6 +35,10 @@
 
   // ---- UI ----
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const units = u => u.toLocaleString('en-US', u >= 1 ? { maximumFractionDigits: 4 } : { maximumSignificantDigits: 4 });
+  const ymd = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const newId = () => (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2);
+  const mk = (tag, cls, txt) => { const n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; };
   const peso = n => (n < 0 ? '-' : '') + '\u20B1' + Math.abs(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
   const sgn = n => n > 0 ? 'var(--up)' : n < 0 ? 'var(--downBadge)' : 'var(--ink2)';
   const icon = (n, s) => window.KitaVisuals ? window.KitaVisuals.icon(n, s) : '';
@@ -45,16 +51,18 @@
     { id: 'sim', title: 'Practice trading', blurb: 'Replay a made-up market candle by candle with fake money.', icon: 'play' }
   ];
   // shortcut: stand-in store lives only in memory; the real KitaStore (app.js) wins once loaded.
-  const mem = { mode: 'memory', trades: [], subs: [], ready: Promise.resolve(),
+  const mem = { mode: 'memory', loaded: true, trades: [], progress: { drillBest: 0 }, subs: [], ready: Promise.resolve(),
+    setPlan(text) { this.progress.plan = { text, at: Date.now() }; return Promise.resolve(); },
+    setDrillBest(n) { this.progress.drillBest = Math.max(this.progress.drillBest, n); return Promise.resolve(); },
     addTrade(t) { this.trades.push(t); this.subs.forEach(f => f()); return Promise.resolve(); },
     removeTrade(id) { this.trades = this.trades.filter(t => t.id !== id); this.subs.forEach(f => f()); return Promise.resolve(); },
     subscribe(f) { this.subs.push(f); return () => { this.subs = this.subs.filter(x => x !== f); }; } };
   const store = () => window.KitaStore || mem;
   const field = (tool, id, label, val, extra) => '<div class="stack" style="gap:4px"><label for="tool-' + tool + '-' + id + '">' + label + '</label><input id="tool-' + tool + '-' + id + '" value="' + esc(val) + '" ' + (extra || '') + ' inputmode="decimal"></div>';
-  const num = (el, id, tool) => { const v = el.querySelector('#tool-' + tool + '-' + id).value.replace(/[,\u20B1\s]/g, ''); return v === '' ? NaN : Number(v); };
+  const num = (el, id, tool) => { const v = el.querySelector('#tool-' + tool + '-' + id).value.replace(/[,\u20B1%\s]/g, '').replace(/[\u2212\u2013]/g, '-'); return v === '' ? NaN : Number(v); };
   const fx = () => window.KitaVisuals.fx;
   const live = (el, fn) => { const o = el.querySelector('.tool-out'); let q = 0, run = () => { q = 0; const old = o.textContent; fn(); fx().count(o, old); }; el.addEventListener('input', () => { if (!q) q = requestAnimationFrame(run); }, { signal: el._tAb.signal }); fn(); }; // one recompute per frame
-  const shell = (el, title, body, out) => { el.innerHTML = '<div class="stack"><div class="card stack">' + body + '</div><div class="card stack tool-out" aria-live="polite">' + out + '</div></div>'; return el.querySelector('.tool-out'); };
+  const shell = (el, body, out) => { el.innerHTML = '<div class="stack"><div class="card stack">' + body + '</div><div class="card stack tool-out" aria-live="polite">' + out + '</div></div>'; return el.querySelector('.tool-out'); };
   const big = (t, c) => '<p class="tool-big num"' + (c ? ' style="color:' + c + '"' : '') + '>' + t + '</p>';
 
   // Quote every cell; a leading = + - @ in free text is defused so Excel won't run it as a formula.
@@ -63,27 +71,30 @@
     [csvCell(t.date, 1), csvCell(t.market, 1), csvCell(t.mode), csvCell(t.pl), csvCell(t.risk), csvCell(t.followed ? 'yes' : 'no'), csvCell(t.note, 1)].join(','))).join('\r\n') + '\r\n';
   const tools = {
     risk(el) {
-      const out = shell(el, 'Risk calculator', field('risk', 'account', 'Your money (\u20B1)', 5000) + field('risk', 'pct', 'Risk per trade (%)', 1) + field('risk', 'entry', 'Entry price (\u20B1)', 100) + field('risk', 'stop', 'Stop-loss price (\u20B1)', 95), '');
+      const out = shell(el, field('risk', 'account', 'Your money (\u20B1)', 5000) + field('risk', 'pct', 'Risk per trade (%)', 1) + field('risk', 'entry', 'Entry price (\u20B1)', 100) + field('risk', 'stop', 'Stop-loss price (\u20B1)', 95), '');
       live(el, () => {
         const g = i => num(el, i, 'risk'), p = calc.positionSize({ account: g('account'), riskPct: g('pct'), entry: g('entry'), stop: g('stop') });
         out.innerHTML = !p ? '<p class="muted">Fill in every box with a number above zero. The stop-loss must be lower than your entry price.</p>'
-          : big('Risk ' + peso(p.riskAmt)) + big('Buy ' + p.units.toLocaleString('en-US', { maximumFractionDigits: 4 }) + ' units') +
+          : p.capped ? '<p class="tool-warn">That needs more money than you have \u2014 that would be leverage. Here is the most your ' + peso(g('account')) + ' can buy.</p>' +
+            big('Buy at most ' + units(p.maxUnits) + ' units') + big('Risk ' + peso(p.cappedRisk)) +
+            '<p class="muted">Worth ' + peso(g('account')) + ' (all of your money). To risk the full ' + peso(p.riskAmt) + ' you would need ' + peso(p.value) + '. Use a wider stop or a smaller risk instead.</p>'
+          : big('Risk ' + peso(p.riskAmt)) + big('Buy ' + units(p.units) + ' units') +
             '<p class="muted">Worth ' + peso(p.value) + ' (' + Math.round(p.pctOfAccount * 100) / 100 + '% of your money)</p>' +
             (g('pct') > 2 ? '<p class="tool-warn">Above 2% is aggressive for a beginner.</p>' : '');
       });
     },
     scoreboard(el) {
-      const out = shell(el, 'Win rate vs payoff', field('scoreboard', 'win', 'Win rate (%)', 40) + field('scoreboard', 'avgwin', 'Average win (\u20B1)', 200) + field('scoreboard', 'avgloss', 'Average loss (\u20B1)', 100) + field('scoreboard', 'n', 'Number of trades', 100), '');
+      const out = shell(el, field('scoreboard', 'win', 'Win rate (%)', 40) + field('scoreboard', 'avgwin', 'Average win (\u20B1)', 200) + field('scoreboard', 'avgloss', 'Average loss (\u20B1)', 100) + field('scoreboard', 'n', 'Number of trades', 100), '');
       live(el, () => {
         const g = i => num(el, i, 'scoreboard'), wr = g('win') / 100;
-        if (!(wr >= 0 && wr <= 1) || !(g('avgwin') >= 0) || !(g('avgloss') >= 0) || !(g('n') > 0)) { out.innerHTML = '<p class="muted">Enter a win rate from 0 to 100 and amounts of zero or more.</p>'; return; }
+        if (!(wr >= 0 && wr <= 1) || !(g('avgwin') >= 0) || !(g('avgloss') >= 0) || !(g('n') > 0) || !Number.isInteger(g('n'))) { out.innerHTML = '<p class="muted">Enter a win rate from 0 to 100, amounts of zero or more, and a whole number of trades.</p>'; return; }
         const e = calc.expectancy({ winRate: wr, avgWin: g('avgwin'), avgLoss: g('avgloss'), trades: g('n') });
         out.innerHTML = big('Per trade ' + peso(e.perTrade), sgn(e.perTrade)) + big('Over ' + g('n') + ' trades ' + peso(e.total), sgn(e.total)) +
           '<p class="muted">' + e.wins + ' wins, ' + e.losses + ' losses. ' + (e.perTrade > 0 && wr < 0.5 ? 'You can win less than half your trades and still come out ahead.' : e.perTrade > 0 ? 'Your wins more than cover your losses.' : 'On these numbers you lose money over time.') + '</p>';
       });
     },
     loan(el) {
-      const out = shell(el, 'Loan reality check', field('loan', 'amount', 'Amount borrowed (\u20B1)', 50000) + field('loan', 'rate', 'Interest per year (%)', 20) + field('loan', 'months', 'Months to repay', 12) + field('loan', 'loss', 'Your trading loss (%)', 50), '');
+      const out = shell(el, field('loan', 'amount', 'Amount borrowed (\u20B1)', 50000) + field('loan', 'rate', 'Interest per year (%)', 20) + field('loan', 'months', 'Months to repay', 12) + field('loan', 'loss', 'Your trading loss (%)', 50), '');
       live(el, () => {
         const g = i => num(el, i, 'loan'), a = g('amount'), ok = a > 0 && g('rate') >= 0 && g('months') > 0 && g('loss') >= 0 && g('loss') <= 100;
         if (!ok) { out.innerHTML = '<p class="muted">Fill in every box. Loss must be between 0 and 100.</p>'; return; }
@@ -93,7 +104,7 @@
       });
     },
     journal(el) {
-      const S = store(), d = new Date(), today = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      const S = store(), today = ymd();
       let mode = 'practice';
       el.innerHTML = '<div class="stack"><div class="card stack" id="tool-journal-nudge" hidden><p><strong>3 losses in a row.</strong> Take a break today \u2014 losing streaks are when rules get broken.</p><a class="btn" href="#guide-losing-streak">Read: after a losing streak</a></div><form class="card stack" id="tool-journal-form" novalidate>' +
         '<div class="stack" style="gap:4px"><label for="tool-journal-date">Date</label><input id="tool-journal-date" type="date" value="' + today + '"></div>' +
@@ -103,7 +114,13 @@
         '<div class="row tool-chk"><input type="checkbox" id="tool-journal-followed" checked><label for="tool-journal-followed">I followed my rules</label></div>' +
         '<div class="stack" style="gap:4px"><label for="tool-journal-note">Note</label><textarea id="tool-journal-note" rows="2" maxlength="300"></textarea></div>' +
         '<p class="tool-warn" id="tool-journal-err" hidden></p><button class="btn btn-primary btn-block" type="submit">Add trade</button><p class="small muted" id="tool-journal-ok" role="status"></p><p class="tiny muted" id="tool-journal-where"></p></form>' +
-        '<div class="card stack" id="tool-journal-stats"></div><div class="card stack" id="tool-journal-list"><div class="row"><button type="button" class="btn" id="tool-journal-csv" hidden>Export CSV</button><span class="small muted" id="tool-journal-csvst" role="status"></span></div></div></div>';
+        '<div class="card stack" id="tool-journal-stats"></div><div class="card stack" id="tool-journal-list"></div>' +
+        '<div class="card stack" id="tool-journal-data"><h2>Back up your data</h2><p class="small muted">One file with your trades, finished lessons, guide steps, quiz mistakes, saved plan and drill best. Keep it in Files or Drive. Restore adds it back and never deletes anything.</p>' +
+        '<div class="row tool-data-row"><button type="button" class="btn" id="tool-journal-backup" hidden>Back up</button><button type="button" class="btn" id="tool-journal-copy" hidden>Copy backup</button><label class="btn" id="tool-journal-restore" hidden>Restore<input type="file" id="tool-journal-file" class="tool-file" accept=".json,application/json,text/plain"></label><button type="button" class="btn" id="tool-journal-csv" hidden>Export CSV</button></div>' +
+        '<details id="tool-journal-pastebox" hidden><summary>Restore from copied text</summary><div class="stack"><label for="tool-journal-paste">Paste the backup text</label><textarea id="tool-journal-paste" rows="3"></textarea><button type="button" class="btn" id="tool-journal-pastego">Check backup</button></div></details>' +
+        '<div class="stack" id="tool-journal-preview" hidden><p id="tool-journal-pv"></p><div class="row"><button type="button" class="btn btn-primary" id="tool-journal-apply">Restore</button><button type="button" class="btn" id="tool-journal-cancel">Cancel</button></div></div>' +
+        '<textarea id="tool-journal-copyout" rows="3" readonly hidden aria-label="Backup text"></textarea>' +
+        '<p class="small muted" id="tool-journal-csvst" role="status"></p></div></div>';
       const $ = id => el.querySelector('#tool-journal-' + id);
       el.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => { mode = b.dataset.mode; el.querySelectorAll('[data-mode]').forEach(x => x.setAttribute('aria-pressed', x === b)); }));
       $('form').addEventListener('submit', async e => {
@@ -111,34 +128,62 @@
         const pl = num(el, 'pl', 'journal'), risk = num(el, 'risk', 'journal'), err = $('err');
         if (!Number.isFinite(pl) || !(risk > 0) || !$('date').value) { err.textContent = 'Add a date, your result, and an amount risked above zero.'; err.hidden = false; return; }
         err.hidden = true;
-        const id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2);
         $('ok').textContent = '';
-        try { await store().addTrade({ id, date: $('date').value, market: $('market').value.trim(), mode, pl, risk, followed: $('followed').checked, note: $('note').value.trim(), createdAt: Date.now() }); } catch (x) { return; } // failed: keep the fields so the owner can tap Add again
+        try { await store().addTrade({ id: newId(), date: $('date').value, market: $('market').value.trim(), mode, pl, risk, followed: $('followed').checked, note: $('note').value.trim(), createdAt: Date.now() }); } catch (x) { return; } // failed: keep the fields so the owner can tap Add again
         ['pl', 'risk', 'note'].forEach(k => { $(k).value = ''; $(k).dispatchEvent(new Event('input', { bubbles: true })); });
         $('ok').textContent = 'Added'; fx().in($('ok'));
       });
-      const mk = (tag, cls, txt) => { const n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; };
       const seen = new Set(); let first = true;
-      const csvRow = $('csv').parentNode, csvSt = $('csvst');
+      // ---- data: backup, restore, CSV ----
+      const st = $('csvst'), say = t => { st.textContent = t; };
+      const run = (b, fn) => async () => { b.disabled = true; try { await fn(); } catch (err) { say(/cancel|abort|dismiss/i.test((err && (err.name + ' ' + err.message)) || '') ? 'Save cancelled' : 'Couldn\u2019t save the file \u2014 try Copy backup instead'); } b.disabled = false; };
+      const backupText = () => JSON.stringify(store().backup(), null, 1);
       (async () => {
-        let dl = null; try { dl = await window.claude?.use?.('downloads'); } catch (_) {}
-        if (!dl) { csvRow.style.display = 'none'; return; }
-        const b = $('csv'); b.hidden = false;
-        b.onclick = async () => {
-          b.disabled = true; csvSt.textContent = 'Preparing\u2026';
-          try {
-            if (!store().trades.length) { csvSt.textContent = 'No trades to export yet'; b.disabled = false; return; }
-            await dl.save({ filename: 'tradehow-journal-' + today + '.csv', data: new TextEncoder().encode(tradesCsv(store().trades)) });
-            csvSt.textContent = 'Saved';
-          } catch (err) { csvSt.textContent = /cancel|abort|dismiss/i.test((err && (err.name + ' ' + err.message)) || '') ? 'Export cancelled' : 'Couldn\u2019t export \u2014 try again'; }
-          b.disabled = false;
-        };
+        const fileOk = await canSave(), hasBackup = typeof S.backup === 'function';
+        if (fileOk) { $('csv').hidden = false; if (hasBackup) $('backup').hidden = false; }
+        if (hasBackup) { $('copy').hidden = false; $('restore').hidden = false; $('pastebox').hidden = false; }
+        if (!fileOk && !hasBackup) { $('data').hidden = true; return; }
       })();
+      $('csv').onclick = run($('csv'), async () => {
+        if (!store().trades.length) return say('No trades to export yet');
+        say('Preparing\u2026'); await saveFile('tradehow-journal-' + ymd() + '.csv', tradesCsv(store().trades), 'text/csv'); say('Saved');
+      });
+      $('backup').onclick = run($('backup'), async () => { say('Preparing\u2026'); await saveFile('tradehow-backup-' + ymd() + '.json', backupText(), 'application/json'); say('Backup saved. Keep the file somewhere safe.'); });
+      $('copy').onclick = () => {
+        const t = backupText(), box = $('copyout');
+        const show = () => { box.value = t; box.hidden = false; box.focus(); box.select(); say('Copy this text and keep it in Notes.'); };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(() => { box.hidden = true; say('Backup copied. Paste it into Notes to keep it.'); }, show); else show();
+      };
+      let pending = null;
+      const check = text => {
+        const r = store().parseBackup(text); pending = null; $('preview').hidden = true;
+        if (r.error) return say(r.error);
+        const d = r.data, ids = new Set(store().trades.map(t => t.id)), fresh = d.trades.filter(t => !ids.has(t.id)).length, n = (o, w) => o + ' ' + w + (o === 1 ? '' : 's');
+        const parts = [n(d.trades.length, 'trade') + ' (' + fresh + ' new)', n(Object.keys(d.progress.done).length, 'finished lesson'), n(Object.keys(d.progress.steps).length, 'guide step'), n(d.progress.missed.length, 'quiz mistake')];
+        if (d.progress.plan) parts.push('a saved plan');
+        const when = d.exportedAt ? ' from ' + new Date(d.exportedAt).toLocaleDateString('en-PH', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+        $('pv').textContent = 'Backup' + when + ': ' + parts.join(', ') + '.' + (r.skipped ? ' ' + n(r.skipped, 'broken trade') + ' will be skipped.' : '') + ' Nothing here will be deleted.';
+        pending = d; $('preview').hidden = false; say(''); $('apply').focus();
+      };
+      $('file').addEventListener('change', async () => {
+        const f = $('file').files[0]; $('file').value = '';
+        if (!f) return;
+        if (f.size > 5e6) return say('That file is too big to be a TradeHow backup.');
+        try { check(await f.text()); } catch (_) { say('Couldn\u2019t read that file.'); }
+      });
+      $('pastego').onclick = () => check($('paste').value.trim());
+      $('cancel').onclick = () => { pending = null; $('preview').hidden = true; say('Nothing changed.'); };
+      $('apply').onclick = run($('apply'), async () => {
+        if (!pending) return; const d = pending; pending = null; $('preview').hidden = true; say('Restoring\u2026');
+        try { const added = await store().importBackup(d); $('paste').value = ''; say('Restored. ' + added + (added === 1 ? ' trade' : ' trades') + ' added; lessons and steps merged.'); }
+        catch (_) { say('Couldn\u2019t restore everything. Check your connection and try again.'); }
+      });
       const draw = () => {
-        const s = store(), tr = s.trades, where = { account: 'Saved to your Claude account, on all your devices', device: 'Saved on this device only' }[s.mode] || "Not saved \u2014 this view can't store data";
-        $('where').textContent = where;
-        const lastThree = [...tr].sort((a, b) => a.date.localeCompare(b.date) || a.createdAt - b.createdAt).slice(-3);
-        $('nudge').hidden = !(lastThree.length === 3 && lastThree.every(x => x.pl < 0));
+        const s = store(), tr = s.trades;
+        $('where').textContent = !s.loaded ? '' : { account: 'Saved to your Claude account, on all your devices', device: s.fallback ? 'Saved on this device only for now \u2014 it moves to your account when that loads' : 'Saved on this device only. Back up now and then (below).' }[s.mode] || "Not saved \u2014 this view can't store data";
+        // a streak counts within one kind: practice and real money are different games
+        const streak = m => { const l = tr.filter(x => x.mode === m).sort((a, b) => a.date.localeCompare(b.date) || a.createdAt - b.createdAt).slice(-3); return l.length === 3 && l.every(x => x.pl < 0); };
+        $('nudge').hidden = !(streak('practice') || streak('real'));
         const box = $('stats'), oldStats = box.textContent; box.replaceChildren(mk('h2', '', 'Your numbers'));
         for (const m of ['practice', 'real']) {
           const t = stats(tr.filter(x => x.mode === m)), row = mk('div', 'stack');
@@ -148,7 +193,7 @@
           box.append(row);
         }
         fx().count(box, oldStats);
-        const L = $('list'); L.replaceChildren(mk('h2', '', 'Your trades'), csvRow);
+        const L = $('list'); L.replaceChildren(mk('h2', '', 'Your trades'));
         if (!tr.length) L.append(mk('p', 'muted', 'Nothing here yet. Add your first trade above.'));
         [...tr].sort((a, b) => (b.date.localeCompare(a.date)) || (b.createdAt - a.createdAt)).forEach(t => {
           const row = mk('div', 'row tool-trade'), info = mk('div', 'stack'), del = mk('button', 'btn', 'Delete');
@@ -172,17 +217,29 @@
       if (el._tUn) el._tUn(); el._tUn = un;
     }
   };
+  // Files: the claude.ai `downloads` capability where it exists; on the self-hosted copy (no Claude) a plain <a download>.
+  // Inside claude.ai an <a download> is blocked, so there it's the capability or nothing.
+  const downloads = async () => { try { return await window.claude?.use?.('downloads'); } catch (_) { return null; } };
+  const canSave = async () => !!(await downloads()) || !window.claude;
+  async function saveFile(name, text, mime) {
+    const dl = await downloads();
+    if (dl) return dl.save({ filename: name, data: new TextEncoder().encode(text) });
+    if (window.claude) throw new Error('no downloads');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: mime })); a.download = name; a.hidden = true;
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  }
 
   // ---- AI tools (Claude `sample` capability) ----
   const BASE = "You are a patient tutor for an absolute beginner in the Philippines who is learning trading and has no income. Use plain words and short sentences. Use pesos (\u20B1) in examples. Never tell them to buy or sell a specific asset and never predict prices. Mention risk. If current facts are needed (licenses, prices, news), say to check the BSP and SEC websites. You teach; you do not give financial advice.\n\n";
   const NOTE = '<p class="tiny muted">AI can be wrong. It teaches; it doesn\u2019t give financial advice.</p>';
-  const mk = (tag, cls, txt) => { const n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; };
   const area = (tool, id, label, val, rows) => '<div class="stack" style="gap:4px"><label for="tool-' + tool + '-' + id + '">' + label + '</label><textarea id="tool-' + tool + '-' + id + '" rows="' + (rows || 3) + '" maxlength="600">' + esc(val || '') + '</textarea></div>';
   const txt = (tool, id, label, val) => '<div class="stack" style="gap:4px"><label for="tool-' + tool + '-' + id + '">' + label + '</label><input id="tool-' + tool + '-' + id + '" value="' + esc(val || '') + '" maxlength="120"></div>';
   const pick = (tool, id, label, opts) => '<div class="stack" style="gap:4px"><label for="tool-' + tool + '-' + id + '">' + label + '</label><select id="tool-' + tool + '-' + id + '">' + opts.map(o => '<option value="' + esc(o[0]) + '">' + esc(o[1]) + '</option>').join('') + '</select></div>';
   const errText = e => { const k = e && (e.code || e.message || e); return k === 'not_granted' ? 'AI needs permission \u2014 try again and allow it.' : k === 'rate_limited' ? 'Too many requests right now \u2014 try again in a minute.' : 'Something went wrong \u2014 try again.'; };
   const paras = (node, text) => { node.replaceChildren(); String(text || '').split(/\n+/).map(s => s.trim()).filter(Boolean).forEach(s => node.append(mk('p', null, s))); };
-  const saved = () => { try { return localStorage.getItem('kita.plan') || ''; } catch (e) { return ''; } };
+  // the plan lives in progress (account or device); the old device key is read only if progress has none
+  const old = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const saved = () => { const p = store().progress && store().progress.plan; return (p && p.text) || old('kita.plan') || ''; };
   const aiShell = (el, tool, body, btnText) => {
     el.innerHTML = '<div class="stack"><div class="card stack">' + body + '<button type="button" class="btn btn-primary btn-block" id="tool-' + tool + '-go">' + btnText + '</button>' + NOTE + '</div><div class="card stack" id="tool-' + tool + '-out" aria-live="polite" hidden></div></div>';
     const go = el.querySelector('#tool-' + tool + '-go'), out = el.querySelector('#tool-' + tool + '-out');
@@ -208,6 +265,21 @@
   const f$ = (el, tool, id) => el.querySelector('#tool-' + tool + '-' + id);
   const clip = (s, n) => String(s || '').slice(0, n);
 
+  // Chart uploads: images only, at most 15 MB, sent as a JPEG no longer than 1600 px on its long side.
+  const MAX_IMG = 15 * 1024 * 1024, MAX_SIDE = 1600;
+  const imageProblem = f => !/^image\//.test(f.type || '') ? 'That file isn\u2019t a picture. Choose a screenshot (PNG or JPEG).' : f.size > MAX_IMG ? 'That picture is over 15 MB. Take a screenshot of the chart instead.' : '';
+  async function shrinkImage(f) {
+    let src = null;
+    try { src = await createImageBitmap(f); } catch (_) { /* older Safari, HEIC: fall back to <img> */ }
+    if (!src) src = await new Promise((res, rej) => { const u = URL.createObjectURL(f), im = new Image(); im.onload = () => { URL.revokeObjectURL(u); res(im); }; im.onerror = () => { URL.revokeObjectURL(u); rej(new Error('decode')); }; im.src = u; });
+    const w = src.naturalWidth || src.width, h = src.naturalHeight || src.height, k = Math.min(1, MAX_SIDE / Math.max(w, h));
+    if (!(w > 0 && h > 0)) throw new Error('decode');
+    const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(src, 0, 0, c.width, c.height);
+    const b = await new Promise(res => c.toBlob(res, 'image/jpeg', 0.85));
+    if (!b) throw new Error('encode');
+    return new File([b], 'chart.jpg', { type: 'image/jpeg' });
+  }
   Object.assign(tools, {
     coach(el) {
       const { go, out } = aiShell(el, 'coach', '<p>Claude reads your journal and points out habits. It only sees your trades: date, market, result, risk, rules and a short note.</p>', 'Review my trades');
@@ -228,7 +300,13 @@
       ta.id = 'tool-plan-text'; lb.htmlFor = ta.id; ta.rows = 12; ta.maxLength = 3000; save.type = copy.type = 'button'; save.id = 'tool-plan-save'; copy.id = 'tool-plan-copy'; st.setAttribute('role', 'status');
       row.append(save, copy); box.append(lb, ta, row, st); el.firstChild.append(Object.assign(mk('div', 'card stack'), {}));
       const card = el.firstChild.lastChild; card.append(box); card.hidden = !sv; ta.value = sv;
-      save.addEventListener('click', () => { try { localStorage.setItem('kita.plan', ta.value); st.textContent = 'Saved on this device.'; } catch (e) { st.textContent = "Couldn't save here."; } });
+      if (store().ready) store().ready.then(() => { const v = saved(); if (v && !ta.value) { ta.value = v; card.hidden = false; } }); // cold start: storage may load after this draws
+      save.addEventListener('click', () => {
+        const S = store();
+        if (!S.setPlan) { try { localStorage.setItem('kita.plan', ta.value); st.textContent = 'Saved on this device.'; } catch (e) { st.textContent = "Couldn't save here."; } return; }
+        save.disabled = true;
+        S.setPlan(ta.value).then(() => { st.textContent = S.mode === 'account' ? 'Saved to your Claude account.' : 'Saved.'; }, () => { st.textContent = "Couldn't save. Copy it so it isn't lost."; }).then(() => { save.disabled = false; });
+      });
       copy.addEventListener('click', () => { navigator.clipboard.writeText(ta.value).then(() => { st.textContent = 'Copied.'; }, () => { st.textContent = "Couldn't copy \u2014 select the text and copy it."; }); });
       runAI(el, go, out, async (sample, signal) => {
         const g = i => f$(el, 'plan', i).value.trim();
@@ -240,14 +318,14 @@
     },
     check(el) {
       const { go, out } = aiShell(el, 'check',
-        txt('check', 'what', 'What you plan to trade', '') + area('check', 'why', 'Why (your reason)', '', 2) + field('check', 'entry', 'Entry price (\u20B1)', '') + field('check', 'stop', 'Stop-loss price (\u20B1)', '') + field('check', 'target', 'Target price (\u20B1)', '') + field('check', 'account', 'Account size (\u20B1)', '') + field('check', 'pct', 'Risk (%)', 1) +
+        '<p class="small muted">Claude sees this trade and your saved plan, if you have one.</p>' + txt('check', 'what', 'What you plan to trade', '') + area('check', 'why', 'Why (your reason)', '', 2) + field('check', 'entry', 'Entry price (\u20B1)', '') + field('check', 'stop', 'Stop-loss price (\u20B1)', '') + field('check', 'target', 'Target price (\u20B1)', '') + field('check', 'account', 'Account size (\u20B1)', '') + field('check', 'pct', 'Risk (%)', 1) +
         '<div class="seg" role="group" aria-label="Practice or real"><button type="button" data-mode="practice" aria-pressed="true">Practice</button><button type="button" data-mode="real" aria-pressed="false">Real</button></div>', 'Check my trade');
       let mode = 'practice';
       el.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => { mode = b.dataset.mode; el.querySelectorAll('[data-mode]').forEach(x => x.setAttribute('aria-pressed', x === b)); }));
       runAI(el, go, out, async (sample, signal) => {
         const g = i => num(el, i, 'check'), p = calc.positionSize({ account: g('account'), riskPct: g('pct'), entry: g('entry'), stop: g('stop') });
         const rr = (g('target') - g('entry')) / (g('entry') - g('stop')), plan = saved();
-        const head = mk('p', 'num', p ? 'Position size: ' + p.units.toLocaleString('en-US', { maximumFractionDigits: 4 }) + ' units (' + peso(p.value) + '), risking ' + peso(p.riskAmt) + '.' : 'Position size: fill in account, risk, and a stop below entry to see it.');
+        const head = mk('p', 'num', !p ? 'Position size: fill in account, risk, and a stop below entry to see it.' : p.capped ? 'That needs more money than you have \u2014 that would be leverage. The most you can buy is ' + units(p.maxUnits) + ' units (' + peso(g('account')) + '), risking ' + peso(p.cappedRisk) + '.' : 'Position size: ' + units(p.units) + ' units (' + peso(p.value) + '), risking ' + peso(p.riskAmt) + '.');
         head.style.fontWeight = '600';
         const body = mk('div', 'stack'); out.replaceChildren(head, body);
         await ask1(sample, signal, body, BASE + 'Check this planned trade ONLY against these beginner rules: (a) risk is at most 1% of the account, or the saved plan\'s limit; (b) there is a stop-loss; (c) reward to risk is at least 2 to 1; (d) the reason is a written rule, not a feeling; (e) say whether it is practice or real money (real money needs extra caution for a beginner). Trade: ' + JSON.stringify({ trade: clip(f$(el, 'check', 'what').value, 80), reason: clip(f$(el, 'check', 'why').value, 300), entry: g('entry'), stop: g('stop'), target: g('target'), account: g('account'), riskPct: g('pct'), rewardToRisk: Number.isFinite(rr) ? Math.round(rr * 100) / 100 : null, mode }) + (plan ? ' Saved plan: ' + clip(plan, 1500) : ' There is no saved plan.') + '\n\nAnswer as a short checklist, one line per rule, each starting with the word OK or Fix, then a short reason. Never say whether the trade will win or lose. No emoji. Under 120 words.');
@@ -287,15 +365,22 @@
       });
     },
     chart(el) {
-      const { go, out } = aiShell(el, 'chart', '<div class="stack" style="gap:4px"><label for="tool-chart-file">Screenshot of a price chart</label><input id="tool-chart-file" type="file" accept="image/*"></div><div id="tool-chart-prev"></div>' + txt('chart', 'q', 'Question (optional)', ''), 'Explain this chart');
-      const file = f$(el, 'chart', 'file'), prev = el.querySelector('#tool-chart-prev'); let url = '';
+      const { go, out } = aiShell(el, 'chart', '<div class="stack" style="gap:4px"><label for="tool-chart-file">Screenshot of a price chart</label><input id="tool-chart-file" type="file" accept="image/*"></div><p class="tool-warn" id="tool-chart-err" role="alert" hidden></p><div id="tool-chart-prev"></div>' + txt('chart', 'q', 'Question (optional)', ''), 'Explain this chart');
+      const file = f$(el, 'chart', 'file'), prev = el.querySelector('#tool-chart-prev'), err = f$(el, 'chart', 'err'); let url = '';
       el._tAb.signal.addEventListener('abort', () => { if (url) URL.revokeObjectURL(url); });
-      file.addEventListener('change', () => { if (url) URL.revokeObjectURL(url); url = ''; prev.replaceChildren(); const f = file.files[0]; if (!f) return; url = URL.createObjectURL(f); const im = mk('img'); im.src = url; im.alt = 'Your chart screenshot'; im.style.cssText = 'max-width:100%;max-height:260px;border-radius:12px;object-fit:contain'; prev.append(im); });
+      file.addEventListener('change', () => {
+        if (url) URL.revokeObjectURL(url); url = ''; prev.replaceChildren(); err.hidden = true;
+        const f = file.files[0]; if (!f) return;
+        const bad = imageProblem(f); if (bad) { err.textContent = bad; err.hidden = false; file.value = ''; return; }
+        url = URL.createObjectURL(f); const im = mk('img'); im.src = url; im.alt = 'Your chart screenshot'; im.style.cssText = 'max-width:100%;max-height:260px;border-radius:12px;object-fit:contain'; prev.append(im);
+      });
       runAI(el, go, out, async (sample, signal) => {
         const f = file.files[0]; if (!f) { out.textContent = 'Choose a chart screenshot first.'; return; }
+        const bad = imageProblem(f); if (bad) { out.textContent = bad; return; }
         const lim = sample.limits ? await sample.limits() : {};
         if (!lim || !lim.images) { out.textContent = "Explaining images isn't available here."; return; }
-        await ask1(sample, signal, out, BASE + 'The image is a price chart screenshot. In plain words describe: the trend direction, any obvious support or resistance, any pattern, and what a beginner should notice. Then say what you CANNOT know from a picture (news, the future, the real data). Do not predict and do not say to buy or sell. Under 150 words.' + (f$(el, 'chart', 'q').value.trim() ? ' Student question: ' + clip(f$(el, 'chart', 'q').value, 200) : ''), { images: [f] });
+        let img; try { img = await shrinkImage(f); } catch (_) { out.textContent = 'Couldn\u2019t read that picture. Try a PNG or JPEG screenshot.'; return; }
+        await ask1(sample, signal, out, BASE + 'The image is a price chart screenshot. In plain words describe: the trend direction, any obvious support or resistance, any pattern, and what a beginner should notice. Then say what you CANNOT know from a picture (news, the future, the real data). Do not predict and do not say to buy or sell. Under 150 words.' + (f$(el, 'chart', 'q').value.trim() ? ' Student question: ' + clip(f$(el, 'chart', 'q').value, 200) : ''), { images: [img] });
       });
     }
   });
@@ -371,7 +456,12 @@
     const ps = shuffle(r, [s, (s + t) / 2, t * 1.035]), a = ps.indexOf(s), L = ['A', 'B', 'C'];
     return { q: 'Which line is support? Price bounced up from it again and again.', cs, lines: ps.map((p, i) => ({ p, cls: 'pc-l' + i, label: L[i], dash: true })), o: ['Line A', 'Line B', 'Line C'], a, why: 'Line ' + L[a] + ' is the floor: price dipped to it and bounced up several times.' };
   }
-  const bestDrill = v => { try { if (v != null) localStorage.setItem('kita.drill', String(v)); else return Number(localStorage.getItem('kita.drill')) || 0; } catch (_) { return 0; } };
+  // best score lives in progress (account or device); the old device key is still read as a fallback
+  const bestDrill = v => {
+    const S = store();
+    if (v == null) return Math.max((S.progress && S.progress.drillBest) || 0, Number(old('kita.drill')) || 0);
+    if (S.setDrillBest) S.setDrillBest(v).catch(() => {}); else try { localStorage.setItem('kita.drill', String(v)); } catch (_) { /* blocked */ }
+  };
 
   function drill(el) {
     let seed = (window.__kitaDrillSeed != null ? window.__kitaDrillSeed : (Date.now() ^ (Math.random() * 4294967296))) >>> 0, r, n, score, q, answered;
@@ -460,16 +550,14 @@
         $('why').textContent = (done.why === 'gap' ? 'Your stop filled lower: price gapped past ' + fx2(trade.stop) + ' and filled at ' + fx2(done.px) + '. That is slippage; real stops can slip like this.' : done.why === 'stop' ? 'Your stop at ' + fx2(trade.stop) + ' was hit.' : done.why === 'target' ? 'Your target was hit' + (done.px > trade.target ? ' and filled higher at ' + fx2(done.px) + '.' : '.') : done.why === 'sold' ? 'You sold at the current price.' : 'The market ended, so the trade closed at the last price.');
         $('save').onclick = async () => {
           if (saved) return; saved = true; $('save').disabled = true;
-          const d = new Date(), date = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-          const id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2);
-          try { await store().addTrade({ id, date, market: 'Practice sim', mode: 'practice', pl: Math.round(done.pl * 100) / 100, risk: Math.round(trade.risk * 100) / 100, followed: $('followed').checked, note: $('note').value.trim(), createdAt: Date.now() }); $('saved').textContent = 'Saved to your journal as a practice trade.'; }
+          try { await store().addTrade({ id: newId(), date: ymd(), market: 'Practice sim', mode: 'practice', pl: Math.round(done.pl * 100) / 100, risk: Math.round(trade.risk * 100) / 100, followed: $('followed').checked, note: $('note').value.trim(), createdAt: Date.now() }); $('saved').textContent = 'Saved to your journal as a practice trade.'; }
           catch (_) { saved = false; $('save').disabled = false; $('saved').textContent = 'Could not save. Try again.'; }
         };
         return;
       }
       if (trade) {
         o.innerHTML = '<div class="tool-pc-stats"><div><span class="small muted">Entry</span><strong>' + fx2(trade.entry) + '</strong></div><div><span class="small muted">Stop</span><strong>' + fx2(trade.stop) + '</strong></div><div><span class="small muted">Target</span><strong>' + fx2(trade.target) + '</strong></div></div>' +
-          '<p class="small muted">' + trade.units.toFixed(4).replace(/\.?0+$/, '') + ' units, risking ' + ppeso(trade.risk) + (trade.capped ? ' (capped by your balance)' : '') + '. Tap Next candle and wait for the stop or target.</p><button type="button" class="btn" id="tool-sim-sell">Sell now at ' + fx2(last()) + '</button>';
+          '<p class="small muted">' + units(trade.units) + ' units, risking ' + ppeso(trade.risk) + (trade.capped ? ' (capped by your balance)' : '') + '. Tap Next candle and wait for the stop or target.</p><button type="button" class="btn" id="tool-sim-sell">Sell now at ' + fx2(last()) + '</button>';
         $('sell').onclick = () => close({ px: last(), why: 'sold' }); return;
       }
       o.innerHTML = '<strong>Buy (long only)</strong><p class="small muted">You buy at the current price. A stop-loss is required.</p>' +
@@ -481,8 +569,9 @@
         const bad = !(sl > 0 && sl < e) ? 'Stop must be below the current price.' : !(tp > e) ? 'Target must be above the current price.' : !(rp > 0 && rp <= 100) ? 'Risk must be between 0 and 100 percent.' : bal <= 0 ? 'Your fake balance is empty. Tap New market.' : '';
         if (bad) { err.textContent = bad; err.hidden = false; return; }
         const ps = calc.positionSize({ account: bal, riskPct: rp, entry: e, stop: sl }); if (!ps) { err.textContent = 'Check your numbers.'; err.hidden = false; return; }
-        const capped = ps.value > bal, units = capped ? bal / e : ps.units;
-        trade = { entry: e, stop: sl, target: tp, units, risk: units * (e - sl), capped }; done = null; saved = false; order(); draw();
+        const n = ps.capped ? ps.maxUnits : ps.units, risk = n * (e - sl);
+        if (!(risk >= 0.01)) { err.textContent = 'That risks less than one centavo. Use a bigger risk % or a wider stop.'; err.hidden = false; return; }
+        trade = { entry: e, stop: sl, target: tp, units: n, risk, capped: ps.capped }; done = null; saved = false; order(); draw();
       };
     };
     const close = f => { const pl = trade.units * (f.px - trade.entry); bal += pl; done = { px: f.px, why: f.why, pl }; stop(); order(); draw(); };
@@ -511,7 +600,6 @@
   function cleanup(el) { if (el._tCall) { el._tCall.abort(); el._tCall = null; } if (el._tUn) { el._tUn(); el._tUn = null; } if (el._tAb) { el._tAb.abort(); el._tAb = null; } }
   function render(id, el) { cleanup(el); el._tAb = new AbortController(); (tools[id] || (() => { el.textContent = 'Unknown tool.'; }))(el); }
 
-  const PROMPT = "You are a patient tutor for an absolute beginner in the Philippines who is learning trading. Answer in plain words in under 120 words. Use pesos in examples. Never recommend buying any specific coin or stock. Mention the risk when relevant. If the question needs current facts (licenses, prices, news), say so and suggest checking the BSP and SEC websites.\n\nQuestion: ";
   const history = [];
   function renderAsk(el) {
     cleanup(el);
@@ -523,6 +611,7 @@
       '<button type="button" class="btn btn-primary btn-block" id="ask-go">Ask</button><p class="tiny muted">AI can be wrong. It teaches; it doesn\u2019t give financial advice. Double-check anything about money.</p></div>' +
       '<div class="card stack" id="ask-out" aria-live="polite" hidden></div><div class="stack" id="ask-hist"></div></div>';
     const q = el.querySelector('#ask-q'), go = el.querySelector('#ask-go'), out = el.querySelector('#ask-out'), hist = el.querySelector('#ask-hist');
+    if (!(window.claude && window.claude.use)) { go.hidden = true; out.hidden = false; out.textContent = "Ask isn't available in this view."; }
     const drawHist = () => { hist.replaceChildren(); history.slice(cur ? 1 : 0).forEach(h => { const c = document.createElement('div'), a = document.createElement('p'), b = document.createElement('p'); c.className = 'card stack'; a.textContent = h.q; a.style.fontWeight = '600'; b.textContent = h.a; c.append(a, b); hist.append(c); }); };
     let cur = false; // the newest answer is already in the answer box, so keep it out of the list
     drawHist(); if (ctx) q.value = 'Explain: ' + ctx;
@@ -530,20 +619,18 @@
     go.addEventListener('click', async () => {
       const question = q.value.trim(); if (!question) return;
       go.disabled = true; out.hidden = false; out.textContent = 'Thinking\u2026';
+      if (el._tCall) el._tCall.abort(); const ab = el._tCall = new AbortController();
       try {
         const sample = await window.claude?.use?.('sample');
         if (!sample) { out.textContent = "Ask isn't available in this view."; return; }
         let ans = '';
-        const res = await sample([{ role: 'user', content: PROMPT + question }], { onText: ({ text }) => { ans = text; out.textContent = text; } });
+        const res = await sample(BASE + 'Answer the student\'s question in under 120 words.\n\nQuestion: ' + question, { signal: ab.signal, onText: ({ text }) => { ans = text; out.textContent = text; } });
         ans = (res && res.text) || ans;
         out.textContent = ans ? ans + (res && res.truncated ? ' (answer was cut short)' : '') : 'No answer \u2014 try again.';
         if (ans) { history.unshift({ q: question, a: ans }); history.length = Math.min(history.length, 5); cur = true; drawHist(); }
-      } catch (e) {
-        const k = e && (e.code || e.message || e);
-        out.textContent = k === 'not_granted' ? 'Ask needs permission \u2014 try again and allow it.' : k === 'rate_limited' ? 'Too many questions right now \u2014 try again in a minute.' : 'Something went wrong \u2014 try again.';
-      } finally { go.disabled = false; }
+      } catch (e) { if (!ab.signal.aborted) out.textContent = errText(e); } finally { go.disabled = false; }
     });
   }
 
-  window.KitaTools = { list, render, renderAsk, calc, stats, cleanup, tradesCsv, practice };
+  window.KitaTools = { list, render, renderAsk, calc, stats, cleanup, tradesCsv, practice, units, BASE };
 })();

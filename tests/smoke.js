@@ -2,7 +2,7 @@ const { chromium } = require('playwright');
 const path = require('node:path');
 const K = (() => { global.window = global; require('../content.js'); return global.KITA; })();
 const base = 'file://' + path.resolve(__dirname, '..', 'index.html');
-const T = ['risk', 'scoreboard', 'journal', 'loan'];
+require('../tools.js'); const T = global.KitaTools.list.map(t => t.id); // every tool route
 const routes = ['home', 'learn', ...K.courses.map(c => 'course-' + c.id), ...K.courses.flatMap(c => c.lessons.map(l => 'lesson-' + l.id)),
   'setup', ...K.guides.map(g => 'guide-' + g.id), 'tools', ...T.map(t => 'tool-' + t), 'ask', 'sources'];
 const shot = ['lesson-' + K.courses.find(c => c.id === 'risk').lessons.find(l => l.cards.some(k => k.v === 'onepct')).id, 'lesson-' + K.courses.find(c => c.lessons.some(l => l.cards.some(k => k.v === 'sessions'))).lessons.find(l => l.cards.some(k => k.v === 'sessions')).id, 'home', 'lesson-' + K.courses[0].lessons[0].id, 'guide-' + K.guides[0].id, 'tool-journal', 'ask'];
@@ -223,6 +223,8 @@ const shot = ['lesson-' + K.courses.find(c => c.id === 'risk').lessons.find(l =>
     if (await p.evaluate(() => KitaStore.progress.missed.length) !== 1) errs.push(tag + ' wrong answer not recorded');
     await p.click('.lc.act [data-qo="' + wrong + '"]');
     if (await p.evaluate(() => KitaStore.progress.missed.length) !== 1) errs.push(tag + ' missed not deduped');
+    await p.click('.lc.act [data-qo="' + qa + '"]'); await p.waitForTimeout(100); // reading "why" and tapping the right one must not erase the mistake
+    if (await p.evaluate(() => KitaStore.progress.missed.length) !== 1) errs.push(tag + ' re-tap after a wrong answer cleared the mistake');
     await p.goto(base + '#learn'); await p.reload();
     if (!(await p.locator('a[href="#review"]').innerText()).includes('(1)')) errs.push(tag + ' Learn lacks Review mistakes (1)');
     await p.goto(base + '#home'); await p.reload();
@@ -232,8 +234,11 @@ const shot = ['lesson-' + K.courses.find(c => c.id === 'risk').lessons.find(l =>
     if (!(await p.locator('#rv').innerText()).includes(g.cards[q].q)) errs.push(tag + ' review does not show the missed quiz');
     await p.click('#rv [data-qo="' + wrong + '"]'); await p.waitForSelector('#rvnext:not([hidden])');
     if (w === 390) await p.screenshot({ path: path.resolve(__dirname, '../shots/learn2-review.png') });
-    await p.click('#rv [data-qo="' + qa + '"]');
-    if (await p.evaluate(() => KitaStore.progress.missed.length) !== 0) errs.push(tag + ' right answer did not clear the miss');
+    await p.click('#rv [data-qo="' + qa + '"]'); await p.waitForTimeout(100);
+    if (await p.evaluate(() => KitaStore.progress.missed.length) !== 1) errs.push(tag + ' review: right after wrong cleared the miss');
+    await p.goto(base + '#review'); await p.reload(); await p.waitForSelector('#rv .opt');
+    await p.click('#rv [data-qo="' + qa + '"]'); await p.waitForTimeout(100);
+    if (await p.evaluate(() => KitaStore.progress.missed.length) !== 0) errs.push(tag + ' review: right on first try did not clear the miss');
     await p.click('#rvnext');
     if (!(await p.locator('#rv').innerText()).includes('All done')) errs.push(tag + ' review has no done state');
     await p.goto(base + '#learn'); await p.reload();

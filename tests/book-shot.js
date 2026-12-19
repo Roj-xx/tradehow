@@ -16,7 +16,13 @@ let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.error('FAIL', m
       await p.evaluate(() => KitaBook.render(document.getElementById('main')));
       await p.waitForTimeout(300);
       const num = () => p.inputValue('.bk-pg'), cnt = await p.evaluate(() => KitaBook.pages().length);
-      if (!fake) { ok(await p.isHidden('.bk-dl'), tag + ' download hidden without claude'); await ctx.close(); continue; }
+      if (!fake) {
+        // self-hosted copy (no Claude): a plain download link to the PDF; inside claude.ai without the capability: nothing
+        ok(await p.getAttribute('a.bk-dl', 'href') === 'TradeHow-guide.pdf' && await p.getAttribute('a.bk-dl', 'download') !== null && await p.isVisible('a.bk-dl'), tag + ' plain PDF link without claude');
+        await p.evaluate(() => { window.claude = { use: async () => null }; KitaBook.render(document.getElementById('main')); }); await p.waitForTimeout(200);
+        ok(await p.isHidden('.bk-dl'), tag + ' download hidden in claude without the capability');
+        await ctx.close(); continue;
+      }
       ok(cnt > 50, tag + ' pages ' + cnt);
       ok(await p.isVisible('.bk-dl'), tag + ' download visible with fake claude');
       const miss = await p.evaluate(() => KITA.courses.filter(c => KitaBook.pages().index['course-' + c.id] == null).map(c => c.id));

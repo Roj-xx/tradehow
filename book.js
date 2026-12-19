@@ -272,7 +272,12 @@
     // download
     (async () => {
       let d = null; try { d = await window.claude?.use?.('downloads'); } catch (_) {}
-      if (!d) return; const b = $('.bk-dl'); b.hidden = false;
+      const b = $('.bk-dl');
+      if (!d) { // no Claude downloads: on the self-hosted copy a plain link works; inside claude.ai links can't download, so nothing
+        if (window.claude) return;
+        const a = document.createElement('a'); a.className = b.className; a.href = 'TradeHow-guide.pdf'; a.download = 'TradeHow-guide.pdf'; a.textContent = b.textContent; b.replaceWith(a); return;
+      }
+      b.hidden = false;
       b.onclick = async () => {
         b.disabled = true; status.textContent = 'Preparing…';
         try {

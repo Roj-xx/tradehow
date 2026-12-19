@@ -87,7 +87,16 @@ require('../tools.js');
 {
   const T = window.KitaTools, near = (a, b) => assert(Math.abs(a - b) < 1e-9, a + ' vs ' + b);
   assert.deepStrictEqual(T.list.map(t => t.id), ['risk', 'scoreboard', 'journal', 'loan', 'drill', 'sim', 'coach', 'plan', 'check', 'quiz', 'chart']);
-  assert.deepStrictEqual(T.calc.positionSize({ account: 5000, riskPct: 1, entry: 100, stop: 95 }), { riskAmt: 50, units: 10, value: 1000, pctOfAccount: 20 });
+  assert.deepStrictEqual(T.calc.positionSize({ account: 5000, riskPct: 1, entry: 100, stop: 95 }), { riskAmt: 50, units: 10, value: 1000, pctOfAccount: 20, capped: false, maxUnits: 50, cappedRisk: 250 });
+  // tiny units: a small BTC buy in pesos must not print "0 units"
+  { const p = T.calc.positionSize({ account: 1000, riskPct: 1, entry: 5000000, stop: 4500000 }); assert.strictEqual(T.units(p.units), '0.00002'); assert.strictEqual(p.value, 100); assert(!p.capped); }
+  assert.strictEqual(T.units(10), '10'); assert.strictEqual(T.units(1234.56789), '1,234.5679'); assert.strictEqual(T.units(0.000123456), '0.0001235');
+  // over the account = leverage: capped at what the account can buy, the same rule the sim uses
+  { const p = T.calc.positionSize({ account: 5000, riskPct: 1, entry: 100, stop: 99.5 }); assert(p.capped); assert.strictEqual(p.pctOfAccount, 200); assert.strictEqual(p.maxUnits, 50); assert.strictEqual(p.cappedRisk, 25); }
+  // avgR ignores a zero risk instead of going to Infinity
+  assert.strictEqual(T.stats([{ pl: 10, risk: 0, followed: true, date: '2026-01-01' }, { pl: 20, risk: 10, followed: true, date: '2026-01-02' }]).avgR, 2);
+  // Ask uses the shared safety preamble
+  assert(/never predict prices/.test(T.BASE) && /do not give financial advice/.test(T.BASE) && /Never tell them to buy or sell/.test(T.BASE));
   for (const bad of [{ stop: 100 }, { stop: 120 }, { account: 0 }, { riskPct: -1 }, { entry: NaN }]) assert.strictEqual(T.calc.positionSize({ account: 5000, riskPct: 1, entry: 100, stop: 95, ...bad }), null);
   assert.deepStrictEqual(T.calc.expectancy({ winRate: 0.4, avgWin: 200, avgLoss: 100, trades: 100 }), { perTrade: 20, total: 2000, wins: 40, losses: 60 });
   assert.deepStrictEqual(T.calc.loan({ amount: 50000, ratePct: 20, months: 12, lossPct: 50 }), { owe: 60000, interest: 10000, left: 25000, gap: 35000 });
@@ -117,4 +126,52 @@ require('../app.js');
   assert.strictEqual(G.split('one, two', map, new Set()).length, 1);
   // headings are never passed to split: wrapTerms only reads the card paragraph (checked in smoke)
   console.log('glossary: ok');
+}
+
+// ---- store data rules: validation, merge, backup ----
+{
+  const D = window.KitaData, S = window.KitaStore;
+  const t0 = { id: 'a1', date: '2026-01-02', market: 'BTC', mode: 'real', pl: -5, risk: 10, followed: true, note: 'x', createdAt: 5 };
+  assert.deepStrictEqual(D.cleanTrade(t0), t0);
+  for (const bad of [{ id: '../x' }, { id: 'a/b' }, { id: '' }, { date: '2026-02-30' }, { date: '2026-1-2' }, { date: undefined }, { mode: 'margin' }, { pl: NaN }, { pl: '5' }, { risk: 0 }, { risk: -1 }, { followed: 'yes' }, { market: 'x'.repeat(41) }, { note: 'x'.repeat(301) }, { note: {} }])
+    assert.strictEqual(D.cleanTrade({ ...t0, ...bad }), null, 'bad trade accepted: ' + JSON.stringify(bad));
+  assert.deepStrictEqual(D.cleanTrades([t0, { ...t0, pl: 9 }, null, 'x']), [t0], 'dedupe by id, drop junk');
+  const p = D.clean({ done: { 'basics-what': true, 'x y': true, 'ok-1': 'yes', __proto__: { evil: true } }, steps: { 'g:1': true, 'g:x': true }, missed: [{ lessonId: 'l', quizIndex: 2, q: 'Q?' }, { lessonId: 'l', quizIndex: -1 }, { lessonId: '<b>', quizIndex: 1 }], plan: { text: 'p', at: 3 }, drillBest: 11, extra: 1 });
+  assert.deepStrictEqual(p, { done: { 'basics-what': true }, steps: { 'g:1': true }, missed: [{ lessonId: 'l', quizIndex: 2, q: 'Q?' }], drillBest: 0, plan: { text: 'p', at: 3 } });
+  const m = D.mergeP({ done: { a: true }, steps: {}, missed: [{ lessonId: 'l', quizIndex: 1, q: 'Q' }], plan: { text: 'old', at: 1 }, drillBest: 4 }, { done: { b: true }, steps: { 'g:0': true }, missed: [{ lessonId: 'l', quizIndex: 3, q: 'Q' }, { lessonId: 'm', quizIndex: 0 }], plan: { text: 'new', at: 2 }, drillBest: 3 });
+  assert.deepStrictEqual(m, { done: { a: true, b: true }, steps: { 'g:0': true }, missed: [{ lessonId: 'l', quizIndex: 1, q: 'Q' }, { lessonId: 'm', quizIndex: 0 }], drillBest: 4, plan: { text: 'new', at: 2 } }, 'union, newer plan, best drill, same question deduped');
+  // backup round trip (memory store in Node)
+  (async () => {
+    await S.ready;
+    await S.addTrade(t0); await S.markLesson('basics-what'); await S.setPlan('my plan'); await S.setDrillBest(7); await S.setMissed('basics-what', 3, true, 'Q?');
+    const text = JSON.stringify(S.backup()), r = S.parseBackup(text);
+    assert(!r.error && r.skipped === 0 && r.data.trades.length === 1 && r.data.progress.done['basics-what'] && r.data.progress.plan.text === 'my plan' && r.data.progress.drillBest === 7 && r.data.progress.missed.length === 1);
+    // restore into a store that already has other data: merged, nothing lost, no duplicate trade
+    await S.removeTrade('a1'); await S.markLesson('basics-what', false); await S.markLesson('other'); await S.addTrade({ ...t0, id: 'b2' });
+    assert.strictEqual(await S.importBackup(r.data), 1);
+    assert.deepStrictEqual(S.trades.map(t => t.id).sort(), ['a1', 'b2']); assert(S.progress.done['basics-what'] && S.progress.done.other);
+    assert.strictEqual(await S.importBackup(r.data), 0, 'second restore adds nothing');
+    // invalid and malicious files
+    const bk = o => JSON.stringify({ app: 'TradeHow', version: 1, ...o });
+    for (const bad of ['', 'nope', '[]', 'null', '{"app":"Other","version":1}', bk({ version: 2 }), bk({ version: '1' }), bk({ trades: {} }), bk({ progress: [] }), 'x'.repeat(5e6 + 1)]) assert(S.parseBackup(bad).error, 'accepted: ' + bad.slice(0, 40));
+    const evil = S.parseBackup(bk({ exportedAt: 'not a date', progress: { done: { '<img src=x onerror=alert(1)>': true, ok: true }, plan: { text: 5, at: 1 } }, trades: [{ ...t0, id: 'x/../../progress' }, { ...t0, id: 'ok1', note: '<script>alert(1)</script>' }, { ...t0, id: 'ok2', pl: 1e300 }], __proto__: { polluted: true } }));
+    assert(!evil.error && evil.skipped === 2 && evil.data.exportedAt === '' && !evil.data.progress.plan);
+    assert.deepStrictEqual(Object.keys(evil.data.progress.done), ['ok']);
+    assert.deepStrictEqual(evil.data.trades.map(t => t.id), ['ok1'], 'path-like ids and absurd numbers rejected; text kept as text');
+    assert.strictEqual(({}).polluted, undefined);
+    console.log('store data: ok');
+  })().catch(e => { console.error(e); process.exit(1); });
+}
+
+// ---- offline copy: the service worker caches every file index.html loads ----
+{
+  const fs = require('node:fs'), path = require('node:path'), dir = path.resolve(__dirname, '..');
+  const html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8'), sw = fs.readFileSync(path.join(dir, 'sw.js'), 'utf8');
+  const core = JSON.parse(sw.match(/const CORE = (\[[^\]]*\])/)[1].replace(/'/g, '"'));
+  const used = [...html.matchAll(/(?:src|href)="([^"#:]+)"/g)].map(m => m[1]);
+  for (const f of used) { assert(core.includes(f), 'sw.js CORE misses ' + f); assert(fs.existsSync(path.join(dir, f)), 'missing file ' + f); }
+  for (const f of core) if (f !== './') assert(fs.existsSync(path.join(dir, f)), 'CORE lists missing ' + f);
+  assert(!core.includes('TradeHow-guide.pdf'), 'the 3 MB PDF must not block install');
+  assert(html.indexOf('offline.js') < html.indexOf('app.js'), 'offline.js must load before app.js');
+  console.log('offline: ok');
 }

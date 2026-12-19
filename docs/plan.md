@@ -1,19 +1,21 @@
-# Kita — beginner trading guide (implementation plan)
+# TradeHow — beginner trading guide (implementation plan)
+
+> Named **Kita** while it was being built; the app is now **TradeHow** (internal names `KitaStore`, `kita.*` keys stay). The task sections further down are the original build plan; the Spec, Global Constraints, Shared interfaces and "Data, backup and the offline copy" sections describe the app as it is now.
 
 ## Spec
 
 Kita is a personal learning site for one person: an absolute beginner, a student in the Philippines with no income, who wants trading to become a real income source someday. It must be honest: most retail traders lose; risk management comes first; never trade borrowed money. It covers trading basics, reading charts (candles, trends, support/resistance), risk, crypto, forex and NFTs, with Philippines-specific rules and platforms, setup guides, a path with checkpoints, tools (calculators, trade journal) and an "Ask" box that answers questions in plain words.
 
-Style: short text, many visuals, interactive, "iOS" look. One design with two themes: Daylight (light) and Night (dark), following the viewer's theme. Separate phone layout (bottom tab bar) and laptop layout (left sidebar). Working name: **Kita** (Tagalog for "earnings").
+Style: short text, many visuals, interactive, "iOS" look. One design with two themes: Daylight (light) and Night (dark), following the viewer's theme. Separate phone layout (bottom tab bar) and laptop layout (left sidebar). Working name was **Kita** (Tagalog for "earnings"); the app is called **TradeHow**.
 
-It is hosted as a claude.ai artifact made of plain files served from one folder (relative paths). The owner opens it on an iPhone (Claude app) and on a laptop.
+It is hosted as a private claude.ai artifact made of plain files served from one folder (relative paths), with account storage through the `db` capability. The owner opens it on an iPhone (Claude app) and on a laptop. An optional self-hosted copy of the same folder runs on GitHub Pages as an offline app (no Claude there: device storage only, no AI).
 
 ## Global Constraints
 
-1. Plain HTML/CSS/JS. No build step, no framework, no runtime npm packages. Scripts are classic scripts (not modules) loaded in this order at the end of index.html `<body>`: `content.js`, `visuals.js`, `tools.js`, `app.js`. Stylesheets: `base.css` (exists, shared tokens + base components — use its variables and classes, do not edit it), then `visuals.css`, `tools.css`, `styles.css`.
+1. Plain HTML/CSS/JS. No build step, no framework, no runtime npm packages. Scripts are classic scripts (not modules) loaded in this order at the end of index.html `<body>`: `offline.js`, `content.js`, `visuals.js`, `book.js`, `tools.js`, `app.js`. Stylesheets: `base.css` (shared tokens + base components), then `visuals.css`, `book.css`, `tools.css`, `styles.css`. `sw.js` (service worker, offline copy only) must list every file index.html loads; bump its `V` on every change.
 2. No file may touch the DOM at load time except app.js's boot (guarded by `typeof document !== 'undefined'`). Each module only assigns its global (`window.KITA`, `window.KitaVisuals`, `window.KitaTools`, `window.KitaStore`) so Node can load it in tests with `global.window = global`.
-3. Platform rules (the artifact's content security policy and sandbox): no remote images (draw with inline SVG/HTML); only Google Fonts may load from outside; no fetch to other hosts; no alert/confirm/prompt; no window.open (use `<a href target="_blank" rel="noopener">`); no downloads; forms use `preventDefault()`. Hash routes are plain `#name` (ASCII letters, digits, hyphens) — never `#/x`, `?`, or `key=value`, and never the names settings, sidebar, customize, upgrade, downloads or comment-anything.
-4. Look: use base.css variables only for colour (`--bg --card --card2 --ink --ink2 --line --accent --accentSoft --accentInk --up --down --upBadge --downBadge --onBadge --warn --warnSoft`). Up = green (`--up`), down = red (`--down`), everywhere. Font is `var(--font)`. Text never below 13px; body 17px on phone. Card radius `var(--r)` (22px). Touch targets ≥ 44px; visible focus; motion disabled under prefers-reduced-motion (base.css does this). Icons are inline stroke SVGs (viewBox 0 0 24 24, stroke currentColor, stroke-width 1.8, round caps/joins), never emoji. No gradients, no coloured left-border cards, no tracked-uppercase eyebrows, no "01/02/03" numbering. Nothing may widen a 360px-wide screen.
+3. Platform rules (the artifact's content security policy and sandbox): no remote images (draw with inline SVG/HTML); only Google Fonts may load from outside; no fetch to other hosts; no alert/confirm/prompt; no window.open (use `<a href target="_blank" rel="noopener">`); inside claude.ai files are saved only through the `downloads` capability (an `<a download>` is blocked there); on the self-hosted copy a plain `<a download>` is used; forms use `preventDefault()`. Hash routes are plain `#name` (ASCII letters, digits, hyphens) — never `#/x`, `?`, or `key=value`, and never the names settings, sidebar, customize, upgrade, downloads or comment-anything.
+4. Look: use base.css variables only for colour (`--bg --card --card2 --ink --ink2 --line --accent --accentSoft --accentInk --up --down --upBadge --downBadge --onBadge --warn --warnSoft`). Up = green (`--up`), down = red (`--down`), everywhere. Font is `var(--font)`. Text never below 13px; body 17px on phone. Card radius `var(--r)` (22px). Touch targets ≥ 44px; visible focus; motion disabled under prefers-reduced-motion (base.css does this). Icons are inline stroke SVGs (viewBox 0 0 24 24, stroke currentColor, stroke-width 1.8, round caps/joins), never emoji. Gradients are wanted for a premium feel, defined once in styles.css (`--g-btn`, `--g-card`, `--g-pick`, `--g-bar`, `--g-page`, `--g-glow`, tile tones `--t-blue/green/orange/red/purple`); text sits on flat or deepened colours so contrast stays ≥ 4.5:1 (tests/contrast.js). Accent colours: `--accent` blue, `--btn` for primary buttons, plus the tile tones. No coloured left-border cards, no tracked-uppercase eyebrows, no "01/02/03" numbering. Nothing may widen a 360px-wide screen.
 5. Copy: plain words for an absolute beginner; card body at most 45 words; pesos as ₱ (U+20B1); sentence case; no hype. Every statistic or claim about Philippine rules carries a source id from `KITA.sources`.
 6. Security: text from content.js is authored and may be inserted as HTML. Anything from storage, the journal form or Ask answers is inserted with `textContent` or escaped with `window.esc` (escapes & < > " '). Links only `https://`.
 7. Tests (all must pass before each commit): `node tests/unit.js` (no dependencies; loads the scripts with `global.window = global`) and, once index.html exists, `node tests/smoke.js` (Playwright is preinstalled: `require('playwright')`, `chromium.launch()` with no options). Screenshots go in `shots/` (git-ignored). Use deviceScaleFactor 1.
@@ -45,10 +47,10 @@ KitaVisuals = { ICONS: {name: '<path…/>…'}, icon(name, size=24) -> '<svg…>
 
 ### tools.js → `window.KitaTools`
 ```
-KitaTools = { list: [{id, title, blurb, icon}],          // ids: risk, scoreboard, journal, loan
+KitaTools = { list: [{id, title, blurb, icon}],          // ids: risk, scoreboard, journal, loan, drill, sim, coach, plan, check, quiz, chart (the last five use Claude `sample`)
               render(id, el) -> void,                       // draws one tool into el
               renderAsk(el) -> void,
-              calc: { positionSize({account, riskPct, entry, stop}) -> {riskAmt, units, value, pctOfAccount},
+              calc: { positionSize({account, riskPct, entry, stop}) -> {riskAmt, units, value, pctOfAccount, capped, maxUnits, cappedRisk},  // capped: value > account (= leverage); calculator, pre-trade check and sim all cap at maxUnits
                       expectancy({winRate, avgWin, avgLoss, trades}) -> {perTrade, total, wins, losses},
                       loan({amount, ratePct, months, lossPct}) -> {owe, interest, left, gap} },
               stats(trades) -> {count, wins, losses, winRate, avgWin, avgLoss, expectancy, avgR, total, followedRate, firstDate, lastDate, spanDays} }
@@ -57,15 +59,28 @@ KitaTools = { list: [{id, title, blurb, icon}],          // ids: risk, scoreboar
 
 ### app.js → `window.KitaStore`, `window.esc`
 ```
-KitaStore = { ready: Promise<void>, mode: 'account'|'device'|'memory',
-              progress: { done: {lessonId: true}, steps: {'guideId:stepIndex': true} },
+KitaStore = { ready: Promise<void>, mode: 'account'|'device'|'memory', loaded, fallback,   // fallback: account failed/slow, saving on the device
+              progress: { done: {lessonId: true}, steps: {'guideId:stepIndex': true}, missed: [{lessonId, quizIndex, q}], plan?: {text, at}, drillBest: 0..10 },
               trades: [trade],
-              markLesson(id, done=true) -> Promise, toggleStep(key) -> Promise,
-              addTrade(trade) -> Promise, removeTrade(id) -> Promise,
+              markLesson(id, done=true), toggleStep(key), setMissed(lessonId, quizIndex, miss, q), setPlan(text), setDrillBest(n),
+              addTrade(trade), removeTrade(id), refresh(),                 // all return Promises; a failed write rolls back and shows a notice
+              backup() -> object, parseBackup(text) -> {data, skipped} | {error}, importBackup(data) -> Promise<tradesAdded>,
               subscribe(fn) -> unsubscribe }   // fn() after any change
 trade = { id, date: 'YYYY-MM-DD', market, mode: 'practice'|'real', pl: number (₱), risk: number (₱ > 0), followed: boolean, note, createdAt: ms }
 ```
 Storage: if `window.claude?.use` exists, `db = await claude.use('db')` and `user = await claude.use('user')`; when both are non-null, `id = await user.id()`; progress doc `data/users/<id>/progress`; trades collection `data/users/<id>/lists/trades` (doc id = trade.id). Otherwise localStorage keys `kita.progress` / `kita.trades` inside try/catch; otherwise memory. A 10-second timeout falls back to device storage. Never write starter data on load.
+
+## Data, backup and the offline copy (current)
+
+- Everything read from storage or a backup file goes through `clean()` / `cleanTrade()` (app.js): ids `[A-Za-z0-9_-]{1,80}`, real `YYYY-MM-DD` dates, finite numbers, risk > 0, length limits (market 40, note 300, plan 3000), unknown keys dropped. Bad rows are skipped, never rendered.
+- Progress writes re-read the stored doc, apply the same change, and write it back (no stale overwrite across devices or tabs). Device trade writes re-read the list first. The app refreshes on `visibilitychange`, `focus` and the `storage` event.
+- The saved plan and drill best live in the progress doc. The old `kita.plan` / `kita.drill` keys are copied in once and still read as a fallback.
+- If the account fails or is slow on claude.ai, data is saved on the device and a small banner says "Saved on this device only — will sync when your account loads". When the account loads (later in the session or next launch), device data is merged in (trades by id, progress by union) and the device copy is cleared only after the account confirmed every write.
+- Journal → "Back up your data": Back up (JSON file `{app:'TradeHow', version:1, exportedAt, progress, trades}`), Copy backup, Restore (file or pasted text: strict validation, preview, merge — never deletes), Export CSV. Files go through the `downloads` capability on claude.ai, a plain `<a download>` on the self-hosted copy.
+- Self-hosted copy (`offline.js`: github.io, localhost or 127.0.0.1, and no `window.claude`): sets `window.KitaOffline`, hides Ask, the AI tools and every link into them (the AI course stays readable with a note), shows a plain PDF link in Book, registers `sw.js`.
+- Quiz mistakes: only the first tap on a quiz per visit counts. Wrong is remembered; right on the first try (in a lesson or in Review) clears it. Mistakes match by question text, so reordering cards keeps them.
+- Every AI call starts from the shared safety preamble `BASE` (tools.js): no buy/sell advice, no price predictions, not financial advice. Chart uploads: images only, ≤ 15 MB, shrunk to a JPEG ≤ 1600 px before sending.
+- Tests: `node tests/unit.js`, then `tests/smoke.js`, `tools-shot.js`, `journal-shot.js`, `practice-shot.js`, `book-shot.js`, `data-shot.js` (storage, backup, offline copy).
 
 Routes: `#home` (default), `#learn`, `#course-<courseId>`, `#lesson-<lessonId>`, `#setup`, `#guide-<guideId>`, `#tools`, `#tool-<toolId>`, `#ask`, `#sources`.
 
@@ -353,4 +368,4 @@ Build the site that ties everything together.
 - Routing: render on `hashchange` and at boot; scroll to top on route change; set `document.title` to "<view title> · Kita". Re-render the current view when `KitaStore.subscribe` fires, except while focus is inside an input/textarea (then re-render on blur).
 - KitaStore per the interface, with db when available; mark progress writes one doc (`set` with the whole progress object after reading has answered); trades one doc each. Show nothing broken if storage is unavailable.
 - Keep form state across hot reloads: `S.fields` updated by a delegated `input` listener (id → value; skip `ask-q`? no, include it) and re-applied after each render; `window.claude?.hot?.snapshot?.(() => ({hash: location.hash, fields: S.fields}))`; boot via `window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {})`.
-- `tests/smoke.js` (Playwright): for 390×844 and 1280×860, light and dark: visit every route (home, learn, each course, each lesson, setup, each guide, tools, each tool, ask, sources) on `file:///home/user/kita/index.html#<route>`; fail on any console error/page error; assert `#main` text length > 40 and that `document.documentElement.scrollWidth <= innerWidth + 1` (no sideways overflow); on one lesson click Next until "Mark as done", click it, and assert the URL moved to the next lesson; save screenshots for home, a lesson, a guide, the journal and ask as `shots/<route>-<w>-<scheme>.png`. Look at the screenshots and fix what looks broken or cramped. `node tests/unit.js` must still pass. Commit: `Add app shell`.
+- `tests/smoke.js` (Playwright): for 390×844 and 1280×860, light and dark: visit every route (home, learn, each course, each lesson, setup, each guide, tools, each tool, ask, sources) on `file:///home/user/tradehow/index.html#<route>`; fail on any console error/page error; assert `#main` text length > 40 and that `document.documentElement.scrollWidth <= innerWidth + 1` (no sideways overflow); on one lesson click Next until "Mark as done", click it, and assert the URL moved to the next lesson; save screenshots for home, a lesson, a guide, the journal and ask as `shots/<route>-<w>-<scheme>.png`. Look at the screenshots and fix what looks broken or cramped. `node tests/unit.js` must still pass. Commit: `Add app shell`.

@@ -3,56 +3,117 @@
   window.esc = esc;
 
   // ---- KitaStore: account (claude db) > device (localStorage) > memory ----
+  // progress = { done: {lessonId: true}, steps: {'guideId:i': true}, missed: [{lessonId, quizIndex, q}], plan?: {text, at}, drillBest }
   const subs = [];
   const notify = () => subs.slice().forEach(f => { try { f(); } catch (e) { /* a bad subscriber must not break the rest */ } });
-  const store = { mode: 'memory', progress: { done: {}, steps: {}, missed: [] }, trades: [], subscribe(f) { subs.push(f); return () => { const i = subs.indexOf(f); if (i >= 0) subs.splice(i, 1); }; } };
-  let be = { saveP() {}, saveT() {}, delT() {} };
-  const chain = {}; // one write at a time per doc
-  const queue = (k, fn) => { const run = (chain[k] || Promise.resolve()).then(fn); chain[k] = run.catch(() => {}); return run; };
-  const clean = p => ({ done: Object.assign({}, p && p.done), steps: Object.assign({}, p && p.steps), missed: p && Array.isArray(p.missed) ? p.missed.filter(m => m && m.lessonId && Number.isInteger(m.quizIndex)).slice(-100) : [] });
 
-  function deviceBackend() {
-    let ok = false;
-    try { localStorage.setItem('kita.probe', '1'); localStorage.removeItem('kita.probe'); ok = true; } catch (e) { /* storage blocked */ }
-    if (!ok) return null;
-    const get = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
-    const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* full or blocked */ } };
-    return { progress: clean(get('kita.progress')), trades: Array.isArray(get('kita.trades')) ? get('kita.trades') : [],
-      saveP: p => put('kita.progress', p), saveT: () => put('kita.trades', store.trades), delT: () => put('kita.trades', store.trades) };
+  // Storage and backup files are untrusted: everything goes through these before use.
+  const ID = /^[A-Za-z0-9_-]{1,80}$/, STEP = /^[A-Za-z0-9_-]{1,80}:\d{1,3}$/;
+  const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
+  const fin = (n, max) => typeof n === 'number' && Number.isFinite(n) && Math.abs(n) <= max;
+  const str = (s, n) => typeof s === 'string' && s.length <= n;
+  const isDate = s => typeof s === 'string' && /^\d{4}-\d\d-\d\d$/.test(s) && !isNaN(Date.parse(s + 'T00:00:00Z')) && new Date(s + 'T00:00:00Z').toISOString().slice(0, 10) === s;
+  function cleanTrade(t) {
+    if (!isObj(t) || !ID.test(t.id) || !isDate(t.date) || (t.mode !== 'practice' && t.mode !== 'real') || !fin(t.pl, 1e12) || !fin(t.risk, 1e12) || !(t.risk > 0) || typeof t.followed !== 'boolean') return null;
+    const market = t.market == null ? '' : t.market, note = t.note == null ? '' : t.note;
+    if (!str(market, 40) || !str(note, 300)) return null;
+    return { id: t.id, date: t.date, market, mode: t.mode, pl: t.pl, risk: t.risk, followed: t.followed, note, createdAt: fin(t.createdAt, 1e15) && t.createdAt >= 0 ? t.createdAt : 0 };
+  }
+  const cleanTrades = a => { const seen = new Set(); return (Array.isArray(a) ? a : []).map(cleanTrade).filter(t => t && !seen.has(t.id) && seen.add(t.id)); };
+  const flags = (o, re) => { const r = {}; if (isObj(o)) Object.keys(o).slice(0, 5000).forEach(k => { if (o[k] === true && re.test(k)) r[k] = true; }); return r; };
+  function clean(p) {
+    p = isObj(p) ? p : {};
+    const missed = (Array.isArray(p.missed) ? p.missed : []).filter(m => isObj(m) && ID.test(m.lessonId) && Number.isInteger(m.quizIndex) && m.quizIndex >= 0 && m.quizIndex < 1000).slice(-100)
+      .map(m => m.q && str(m.q, 400) ? { lessonId: m.lessonId, quizIndex: m.quizIndex, q: m.q } : { lessonId: m.lessonId, quizIndex: m.quizIndex });
+    const r = { done: flags(p.done, ID), steps: flags(p.steps, STEP), missed, drillBest: Number.isInteger(p.drillBest) && p.drillBest > 0 && p.drillBest <= 10 ? p.drillBest : 0 };
+    if (isObj(p.plan) && str(p.plan.text, 3000) && fin(p.plan.at, 1e15)) r.plan = { text: p.plan.text, at: p.plan.at };
+    return r;
+  }
+  // a quiz is matched by its question text when known, so reordering a lesson's cards keeps the mistake
+  const sameMiss = (a, b) => a.lessonId === b.lessonId && (a.q && b.q ? a.q === b.q : a.quizIndex === b.quizIndex);
+  // Union of two progress docs: nothing either side has is lost; the newer plan and the best drill score win.
+  function mergeP(a, b) {
+    const out = clean(a); b = clean(b);
+    Object.assign(out.done, b.done); Object.assign(out.steps, b.steps);
+    b.missed.forEach(m => { if (!out.missed.some(x => sameMiss(x, m))) out.missed.push(m); });
+    out.missed = out.missed.slice(-100);
+    if (b.plan && (!out.plan || b.plan.at > out.plan.at)) out.plan = b.plan;
+    out.drillBest = Math.max(out.drillBest, b.drillBest);
+    return out;
   }
 
+  const store = { mode: 'memory', loaded: false, fallback: false, progress: clean(null), trades: [], subscribe(f) { subs.push(f); return () => { const i = subs.indexOf(f); if (i >= 0) subs.splice(i, 1); }; } };
+  let be = null; // backend: { readP, writeP, readT, putT, delT }; null = memory only
+  let tail = Promise.resolve(); // one storage job at a time
+  const queue = fn => { const run = tail.then(fn); tail = run.catch(() => {}); return run; };
+
+  const LS = {
+    get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+    put(k, v) { localStorage.setItem(k, JSON.stringify(v)); }, // throws when full or blocked, so the caller rolls back
+    del(k) { try { localStorage.removeItem(k); } catch (e) { /* blocked */ } }
+  };
+  function deviceBackend() {
+    try { localStorage.setItem('kita.probe', '1'); localStorage.removeItem('kita.probe'); } catch (e) { return null; }
+    const raw = () => { const a = LS.get('kita.trades'); return Array.isArray(a) ? a : []; };
+    // every write re-reads first: another tab may have changed the list since this one loaded
+    return { readP: async () => clean(LS.get('kita.progress')), writeP: async p => LS.put('kita.progress', p), readT: async () => cleanTrades(raw()),
+      putT: async t => LS.put('kita.trades', raw().filter(x => !x || x.id !== t.id).concat(t)),
+      delT: async id => LS.put('kita.trades', raw().filter(x => !x || x.id !== id)) };
+  }
   async function accountBackend() {
     const c = window.claude;
     if (!c || !c.use) return null;
     const [db, user] = await Promise.all([c.use('db'), c.use('user')]);
     if (!db || !user) return null;
-    const id = await user.id(), base = 'data/users/' + id;
-    const ref = db.doc(base + '/progress'), col = db.collection(base + '/lists/trades');
-    const snap = await ref.get(), qs = await col.get();
-    return { progress: clean(snap.exists ? Object.assign({}, snap.data()) : null), trades: qs.docs.map(d => Object.assign({}, d.data())),
-      saveP: p => queue('p', () => ref.set(p)), saveT: t => queue('t' + t.id, () => col.doc(t.id).set(t)), delT: id2 => queue('t' + id2, () => col.doc(id2).delete()) };
+    const base = 'data/users/' + await user.id(), ref = db.doc(base + '/progress'), col = db.collection(base + '/lists/trades');
+    const b = { readP: async () => { const s = await ref.get(); return clean(s.exists ? s.data() : null); }, writeP: p => ref.set(p),
+      readT: async () => cleanTrades((await col.get()).docs.map(d => d.data())), putT: t => col.doc(t.id).set(t), delT: id => col.doc(id).delete() };
+    b.first = await Promise.all([b.readP(), b.readT()]);
+    return b;
+  }
+  const adopt = async (b, mode) => { const [p, t] = b.first || await Promise.all([b.readP(), b.readT()]); delete b.first; be = b; store.mode = mode; store.progress = p; store.trades = t; };
+  // Device data (written while the account was unreachable, or before it existed) moves into the account.
+  // The device copy is removed only after the account confirmed every write; a broken row keeps it for a later look.
+  async function absorbDevice() {
+    let has = false; try { has = localStorage.getItem('kita.trades') != null || localStorage.getItem('kita.progress') != null; } catch (e) { return; }
+    if (!has) return;
+    const raw = LS.get('kita.trades'), tr = cleanTrades(raw), ids = new Set(store.trades.map(t => t.id)), add = tr.filter(t => !ids.has(t.id));
+    for (const t of add) await be.putT(t);
+    const p = mergeP(await be.readP(), LS.get('kita.progress'));
+    await be.writeP(p);
+    store.progress = p; store.trades = store.trades.concat(add);
+    LS.del('kita.progress');
+    if (!Array.isArray(raw) || tr.length === raw.length) LS.del('kita.trades');
+  }
+  // plan and drill best used to live in their own device keys: copy them into progress once (the old keys stay as a read fallback)
+  function migrateOld() {
+    let plan = null, drill = 0;
+    try { plan = localStorage.getItem('kita.plan'); drill = parseInt(localStorage.getItem('kita.drill'), 10) || 0; } catch (e) { return; }
+    if (plan && !store.progress.plan) store.setPlan(plan.slice(0, 3000), 1).catch(() => {});
+    if (drill > store.progress.drillBest) store.setDrillBest(Math.min(10, drill)).catch(() => {});
   }
 
   store.ready = (async () => {
-    let r = null, timer;
-    try { r = await Promise.race([accountBackend(), new Promise(res => { timer = setTimeout(() => res(null), 10000); })]); } catch (e) { r = null; }
+    let timer;
+    const acct = accountBackend().catch(() => 'err');
+    const r = await Promise.race([acct, new Promise(res => { timer = setTimeout(() => res('slow'), 10000); })]);
     clearTimeout(timer);
-    if (r) store.mode = 'account'; else { r = deviceBackend(); if (r) store.mode = 'device'; }
-    if (r) { store.progress = r.progress; store.trades = r.trades; be = r; }
+    if (r && r !== 'slow' && r !== 'err') {
+      await adopt(r, 'account');
+      try { await absorbDevice(); } catch (e) { /* the device copy stays and is tried again next launch */ }
+    } else {
+      const d = deviceBackend();
+      if (d) await adopt(d, 'device');
+      if (d && r) { // the account exists but failed or is slow: save here and say so
+        store.fallback = true;
+        if (r === 'slow') acct.then(a => { if (a && a !== 'err') queue(async () => { await adopt(a, 'account'); await absorbDevice(); store.fallback = false; }).catch(() => {}).then(notify); });
+      }
+    }
+    store.loaded = true;
+    migrateOld();
     notify();
   })();
 
-  store.markLesson = async (id, done = true) => { await store.ready; const was = !!store.progress.done[id]; if (was === !!done) return; if (done) store.progress.done[id] = true; else delete store.progress.done[id]; notify(); return persist(() => be.saveP(store.progress), () => { if (was) store.progress.done[id] = true; else delete store.progress.done[id]; }); };
-  store.toggleStep = async key => { await store.ready; const was = !!store.progress.steps[key]; if (was) delete store.progress.steps[key]; else store.progress.steps[key] = true; notify(); return persist(() => be.saveP(store.progress), () => { if (was) store.progress.steps[key] = true; else delete store.progress.steps[key]; }); };
-  // Quiz answered wrong (miss=true) is remembered; answered right it is forgotten. Deduped, newest 100.
-  store.setMissed = async (lessonId, quizIndex, miss) => {
-    await store.ready; const old = store.progress.missed || [], same = m => m.lessonId === lessonId && m.quizIndex === quizIndex, had = old.some(same);
-    if (miss === had) return;
-    store.progress.missed = miss ? old.concat({ lessonId, quizIndex }).slice(-100) : old.filter(m => !same(m));
-    notify(); return persist(() => be.saveP(store.progress), () => { store.progress.missed = old; });
-  };
-  store.addTrade = async t => { await store.ready; store.trades.push(t); notify(); return persist(() => be.saveT(t), () => { store.trades = store.trades.filter(x => x !== t); }); };
-  store.removeTrade = async id => { await store.ready; const old = store.trades.find(t => t.id === id); store.trades = store.trades.filter(t => t.id !== id); notify(); return persist(() => be.delT(id), () => { if (old) store.trades.push(old); }); };
   // A failed write rolls the in-memory change back, shows a notice and rejects to the caller.
   function persist(fn, undo) {
     return Promise.resolve().then(fn).catch(() => {
@@ -60,13 +121,86 @@
       if (typeof document !== 'undefined') {
         let n = document.getElementById('notice');
         if (!n) { n = document.createElement('div'); n.id = 'notice'; n.setAttribute('role', 'status'); document.body.append(n); }
-        n.textContent = "Couldn't save to your Claude account. Try again.";
+        n.textContent = store.mode === 'account' ? "Couldn't save to your Claude account. Try again." : "Couldn't save on this device. Storage may be full.";
         clearTimeout(n._t); n._t = setTimeout(() => n.remove(), 6000);
       }
       throw Object.assign(new Error('save failed'), { kitaSave: true });
     });
   }
+  let gen = 0, pend = 0; // gen bumps on every local change; pend counts progress writes in flight
+  // Progress change: apply now, then re-read the stored doc, apply the same change to it and write that back,
+  // so a change made on another device or tab since this page loaded is kept, not overwritten.
+  async function changeP(op, undo) {
+    await store.ready;
+    gen++; op(store.progress); notify();
+    if (!be) return;
+    pend++;
+    try {
+      const p = await persist(() => queue(async () => { const q = await be.readP(); op(q); await be.writeP(q); return q; }), () => undo(store.progress));
+      if (pend === 1 && JSON.stringify(p) !== JSON.stringify(store.progress)) { store.progress = p; notify(); }
+    } finally { pend--; }
+  }
+  const flag = (bag, key, on) => p => { if (on) p[bag][key] = true; else delete p[bag][key]; };
+  store.markLesson = async (id, done = true) => { await store.ready; const was = !!store.progress.done[id]; if (was === !!done) return; return changeP(flag('done', id, !!done), flag('done', id, was)); };
+  store.toggleStep = async key => { await store.ready; const was = !!store.progress.steps[key]; return changeP(flag('steps', key, !was), flag('steps', key, was)); };
+  // Quiz answered wrong (miss=true) is remembered; answered right it is forgotten. Deduped, newest 100.
+  store.setMissed = async (lessonId, quizIndex, miss, q) => {
+    await store.ready; const m = q ? { lessonId, quizIndex, q } : { lessonId, quizIndex }, old = store.progress.missed;
+    if (miss === old.some(x => sameMiss(x, m))) return;
+    return changeP(p => { p.missed = p.missed.filter(x => !sameMiss(x, m)).concat(miss ? [m] : []).slice(-100); }, p => { p.missed = old; });
+  };
+  store.setPlan = async (text, at) => { await store.ready; const old = store.progress.plan; return changeP(p => { p.plan = { text: String(text).slice(0, 3000), at: at || Date.now() }; }, p => { if (old) p.plan = old; else delete p.plan; }); };
+  store.setDrillBest = async n => { await store.ready; const old = store.progress.drillBest; if (!(n > old)) return; return changeP(p => { p.drillBest = Math.max(p.drillBest, n); }, p => { p.drillBest = old; }); };
+  store.addTrade = async t => { await store.ready; gen++; store.trades.push(t); notify(); return persist(() => be && queue(() => be.putT(t)), () => { store.trades = store.trades.filter(x => x !== t); }); };
+  store.removeTrade = async id => { await store.ready; gen++; const old = store.trades.find(t => t.id === id); store.trades = store.trades.filter(t => t.id !== id); notify(); return persist(() => be && queue(() => be.delT(id)), () => { if (old) store.trades.push(old); }); };
+  // Pick up changes made on another device or tab. Thrown away if a local change happened meanwhile (the next refresh catches up).
+  store.refresh = async () => {
+    if (!be || !store.loaded) return;
+    const g = gen;
+    try {
+      const [p, t] = await queue(() => Promise.all([be.readP(), be.readT()]));
+      if (g !== gen || pend) return;
+      const key = x => x.map(y => JSON.stringify(y)).sort().join();
+      if (JSON.stringify(p) === JSON.stringify(store.progress) && key(t) === key(store.trades)) return;
+      store.progress = p; store.trades = t; notify();
+    } catch (e) { /* offline or slow: keep what we have */ }
+  };
+
+  // ---- backup: one JSON file with everything; restore merges, never deletes ----
+  const BACKUP_VERSION = 1;
+  store.backup = () => ({ app: 'TradeHow', version: BACKUP_VERSION, exportedAt: new Date().toISOString(), progress: clean(store.progress), trades: cleanTrades(store.trades) });
+  // -> { data: { progress, trades, exportedAt }, skipped } or { error } (plain text for the owner)
+  store.parseBackup = text => {
+    const bad = { error: "That isn't a TradeHow backup file." };
+    if (typeof text !== 'string') return bad;
+    if (text.length > 5e6) return { error: 'That file is too big to be a TradeHow backup.' };
+    let o; try { o = JSON.parse(text); } catch (e) { return bad; }
+    if (!isObj(o) || o.app !== 'TradeHow') return bad;
+    if (!Number.isInteger(o.version) || o.version < 1) return bad;
+    if (o.version > BACKUP_VERSION) return { error: 'This backup comes from a newer TradeHow. Update this copy first.' };
+    if ((o.trades != null && !Array.isArray(o.trades)) || (o.progress != null && !isObj(o.progress))) return bad;
+    if (o.trades && o.trades.length > 20000) return { error: 'That backup has too many trades to be real.' };
+    const trades = cleanTrades(o.trades), at = str(o.exportedAt, 40) && !isNaN(Date.parse(o.exportedAt)) ? o.exportedAt : '';
+    return { data: { progress: clean(o.progress), trades, exportedAt: at }, skipped: (o.trades || []).length - trades.length };
+  };
+  // Merge a parsed backup in: trades by id (ones already here are kept), progress by union. Resolves to the number of trades added.
+  store.importBackup = async data => {
+    await store.ready;
+    const ids = new Set(store.trades.map(t => t.id)), add = cleanTrades(data.trades).filter(t => !ids.has(t.id)), old = JSON.parse(JSON.stringify(store.progress));
+    await changeP(p => { const m = mergeP(p, data.progress); Object.keys(p).forEach(k => delete p[k]); Object.assign(p, m); }, p => { Object.keys(p).forEach(k => delete p[k]); Object.assign(p, old); });
+    if (add.length) {
+      gen++; store.trades = store.trades.concat(add); notify();
+      await persist(() => be && queue(async () => { for (const t of add) await be.putT(t); }), () => { store.trades = store.trades.filter(t => !add.includes(t)); });
+    }
+    return add.length;
+  };
   window.KitaStore = store;
+  window.KitaData = { clean, cleanTrade, cleanTrades, mergeP }; // for tests
+  if (typeof addEventListener === 'function' && typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') store.refresh(); });
+    addEventListener('focus', () => store.refresh());
+    addEventListener('storage', e => { if (!e.key || /^kita\.(progress|trades)$/.test(e.key)) store.refresh(); });
+  }
 
   // ---- Glossary: every "Words to know" card is a word (heading) and a meaning (body) ----
   const reEsc = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -101,7 +235,7 @@
   if (typeof document === 'undefined') return;
 
   // ---- App ----
-  const K = window.KITA, V = window.KitaVisuals, T = window.KitaTools;
+  const K = window.KITA, V = window.KitaVisuals, T = window.KitaTools, OFF = !!window.KitaOffline; // OFF: the self-hosted copy, no Claude
   const S = { fields: {}, toolHost: document.createElement('div'), lock: 0, dirty: false, pop: null, nav: null };
   const main = document.getElementById('main');
   const ic = (n, s) => V.icon(n, s);
@@ -118,8 +252,8 @@
   const srcLinks = ids => { const l = (ids || []).map(i => K.sources[i]).filter(s => s && /^https:\/\//.test(s.url)); return l.length ? '<div class="src">' + l.map(s => '<a href="' + s.url + '" target="_blank" rel="noopener">' + s.name + '</a>').join('') + '</div>' : ''; };
   const item = (href, icon, title, sub, extra) => '<a class="item" href="' + href + '"><span class="tile">' + ic(icon, 24) + '</span><span class="grow"><h2 class="h3">' + title + '</h2><span class="small muted">' + sub + '</span>' + (extra || '') + '</span><span class="chev">' + chevR + '</span></a>';
   const back = (href, label) => '<a class="back" href="' + href + '">' + chevL + '<span class="bl">' + label + '</span></a>';
-  // Learn search: plain substring over lesson titles and card text, case and accent blind
-  const norm = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  // Learn search: plain substring over lesson titles and card text (tags stripped), case, accent and hyphen blind
+  const norm = t => String(t).replace(/<[^>]*>/g, ' ').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[-\u2010-\u2013]/g, ' ').replace(/\s+/g, ' ');
   const lessonText = l => norm(l.title + ' ' + l.cards.map(k => (k.t || '') + ' ' + (k.b || '')).join(' '));
   function searchHtml(q) {
     q = norm(q).trim(); if (!q) return '';
@@ -136,7 +270,7 @@
     if (name === 'tools') return { title: 'Tools', nav: 'tools', html: toolsV() };
     if (name === 'review') return { title: 'Review mistakes', nav: 'learn', keep: true, html: back('#learn', 'Learn') + '<h1>Review mistakes</h1><div id="rv"></div>', after: wireReview };
     if (name === 'book') return { title: 'Book', nav: 'learn', host: 'book' };
-    if (name === 'ask') return { title: 'Ask', nav: 'ask', host: 'ask' };
+    if (name === 'ask') return OFF ? { title: 'Ask', nav: 'ask', html: '<h1>Ask</h1><p class="muted lead">Ask needs Claude. Open TradeHow in the Claude app to ask questions. Everything else works here.</p>' } : { title: 'Ask', nav: 'ask', host: 'ask' };
     if (name === 'sources') return { title: 'Sources', html: '<h1>Sources</h1><div class="list">' + Object.values(K.sources).map(s => '<div class="srow"><a href="' + s.url + '" target="_blank" rel="noopener">' + s.name + '</a><span class="small muted">' + s.note + '</span></div>').join('') + '</div>' };
     if ((m = /^course-(.+)$/.exec(name)) && course(m[1])) return { title: course(m[1]).title, nav: 'learn', html: courseV(course(m[1])) };
     if ((m = /^lesson-(.+)$/.exec(name))) for (const c of K.courses) { const i = c.lessons.findIndex(l => l.id === m[1]); if (i >= 0) return { title: c.lessons[i].title, nav: 'learn', course: c.id, keep: true, html: lessonV(c, i), sync: () => paintCaps(c, i), after: () => wireLesson(c, i) }; }
@@ -160,7 +294,8 @@
 
   const nextLesson = () => K.courses.reduce((a, c) => a.concat(c.lessons), []).find(l => !lessonDone(l));
   const missedList = () => (P().missed || []).filter(m => quizOf(m));
-  function quizOf(m) { for (const c of K.courses) { const l = c.lessons.find(x => x.id === m.lessonId); if (l) { const k = l.cards[m.quizIndex]; return k && k.v === 'quiz' ? { c, l, k } : null; } } return null; }
+  // by question text when saved (cards may have been reordered since), else by position
+  function quizOf(m) { for (const c of K.courses) { const l = c.lessons.find(x => x.id === m.lessonId); if (l) { const k = m.q ? l.cards.find(x => x.v === 'quiz' && x.q === m.q) : l.cards[m.quizIndex]; return k && k.v === 'quiz' ? { c, l, k } : null; } } return null; }
   function todayV() {
     const nl = nextLesson(), n = missedList().length;
     return '<section class="today" aria-label="Today"><h2 class="h3">Today</h2>' +
@@ -185,11 +320,11 @@
     return '<h1>Your trading path</h1>' + todayV() + '<div class="stages">' + st + '</div>' + cta + '<h2>Three truths before you start</h2><div class="snap">' + truths + '</div><h2>Which market fits you</h2><div class="cards two">' + rows + '</div><div class="pick">' + K.markets.pick + '</div><p class="cta"><a href="#sources">See all sources</a></p>';
   }
   const ext = svg('<path d="M8 16 16 8M9 8h7v7"/>');
-  const vlink = (v, note) => '<a class="vid" href="' + v.url + '" target="_blank" rel="noopener"><span class="tile">' + ic('play', 24) + '</span><span class="grow"><h2 class="h3">' + v.title + '</h2><span class="small muted">' + (v.channel ? v.channel + (note ? ' · ' + v.note : '') : (note ? v.note : 'YouTube')) + '</span></span><span class="ext">' + ext + '</span></a>';
+  const vlink = (v, withNote) => '<a class="vid" href="' + v.url + '" target="_blank" rel="noopener"><span class="tile">' + ic('play', 24) + '</span><span class="grow"><h2 class="h3">' + v.title + '</h2><span class="small muted">' + [v.channel || (withNote ? '' : 'YouTube'), withNote ? v.note : ''].filter(Boolean).join(' · ') + '</span></span><span class="ext">' + ext + '</span></a>';
   const videosOf = id => (K.videos || []).filter(v => /^https:\/\//.test(v.url) && v.lessons.includes(id));
   const learnV = () => '<h1>Learn</h1><form class="lsearch" role="search" autocomplete="off"><input type="search" id="learn-q" placeholder="Search lessons" aria-label="Search lessons" enterkeyhint="search" autocapitalize="none" autocorrect="off" spellcheck="false"><div id="learn-res" aria-live="polite"></div></form><div id="learn-all">' + (missedList().length ? '<div class="cards two rvc">' + item('#review', 'alert', 'Review mistakes (' + missedList().length + ')', 'Try the quiz questions you got wrong again.') + '</div>' : '') + '<div class="cards two">' + item('#book', 'book', 'Read it as a book', 'Every lesson, guide and chart, page by page. Download the PDF to print.') + K.courses.map(c => item('#course-' + c.id, c.icon, c.title, c.blurb, '<span class="small num">' + doneCount(c) + ' of ' + c.lessons.length + ' done</span>' + bar(doneCount(c), c.lessons.length))).join('') + '</div>' +
-    '<h2>Videos</h2><p class="muted lead">Free videos worth your time. They open in a new tab.</p><div class="cards two">' + (K.videos || []).filter(v => /^https:\/\//.test(v.url)).map(v => vlink(v, 1)).join('') + '</div></div>';
-  const courseV = c => back('#learn', 'Learn') + '<h1>' + c.title + '</h1><p class="muted lead">' + c.blurb + '</p><div class="list">' + c.lessons.map((l, i) => '<a href="#lesson-' + l.id + '"><span class="circ' + (lessonDone(l) ? ' done' + (S.pop === l.id ? ' pop' : '') : '') + '">' + (lessonDone(l) ? tick : i + 1) + '</span><span class="grow" style="flex:1"><h2 class="h3">' + l.title + '</h2><span class="small muted">' + l.mins + ' min</span></span><span class="muted">' + chevR + '</span></a>').join('') + '</div>';
+    '<h2>Videos</h2><p class="muted lead">Free videos worth your time. They open in a new tab.</p><div class="cards two">' + (K.videos || []).filter(v => /^https:\/\//.test(v.url)).map(v => vlink(v, true)).join('') + '</div></div>';
+  const courseV = c => back('#learn', 'Learn') + '<h1>' + c.title + '</h1><p class="muted lead">' + c.blurb + '</p>' + (OFF && c.id === 'ai' ? '<p class="tool-warn">The AI tools need the Claude app. You can still read these lessons here.</p>' : '') + '<div class="list">' + c.lessons.map((l, i) => '<a href="#lesson-' + l.id + '"><span class="circ' + (lessonDone(l) ? ' done' + (S.pop === l.id ? ' pop' : '') : '') + '">' + (lessonDone(l) ? tick : i + 1) + '</span><span class="grow" style="flex:1"><h2 class="h3">' + l.title + '</h2><span class="small muted">' + l.mins + ' min</span></span><span class="muted">' + chevR + '</span></a>').join('') + '</div>';
   const setupV = () => '<h1>Setup</h1><p class="muted lead">Step-by-step guides for the Philippines</p><div class="cards two">' + K.guides.map(g => item('#guide-' + g.id, g.icon, g.title, g.blurb, '<span class="small num">' + guideDone(g) + ' of ' + g.steps.length + ' steps done</span>' + bar(guideDone(g), g.steps.length))).join('') + '</div>';
   const toolsV = () => '<h1>Tools</h1><div class="cards two">' + T.list.map(t => item('#tool-' + t.id, t.icon, t.title, t.blurb)).join('') + '</div>';
   const guideV = g => back('#setup', 'Setup') + '<h1>' + g.title + '</h1><p class="muted lead">' + g.blurb + '</p><div class="stack">' + g.steps.map((s, i) => '<div class="card chk"><button type="button" data-step="' + g.id + ':' + i + '" role="checkbox" aria-checked="' + !!P().steps[g.id + ':' + i] + '" aria-label="Mark step done: ' + esc(s.t) + '"><span class="circ' + (P().steps[g.id + ':' + i] ? ' done' + (S.pop === g.id + ':' + i ? ' pop' : '') : '') + '">' + (P().steps[g.id + ':' + i] ? tick : '') + '</span></button><div class="txt"><h2 class="h3">' + s.t + '</h2><p class="small">' + s.b + '</p>' + srcLinks(s.src) + '</div></div>').join('') + '</div>';
@@ -258,14 +393,23 @@
     pop.querySelector('a').focus({ preventScroll: true });
   }
 
-  // ---- mistakes: a wrong answer is remembered, a right one forgets it ----
+  // ---- mistakes: only the first tap on a quiz counts (per visit). Wrong is remembered; right on the first try,
+  // in a lesson or in Review, forgets it. Tapping the right option after reading "why" changes nothing. ----
+  const firstTap = new WeakSet();
   function onAnswer(btn) {
     const viz = btn.closest('.viz'); if (!viz) return;
     const ok = +btn.dataset.qo === +viz.dataset.a, rv = btn.closest('[data-mi]'), art = btn.closest('.lc');
-    let id, qi;
-    if (rv) { id = rv.dataset.ml; qi = +rv.dataset.mi; }
-    else if (art) { id = (/^#lesson-(.+)$/.exec(location.hash) || [])[1]; qi = [...art.parentNode.children].indexOf(art); }
-    if (id && qi >= 0) store.setMissed(id, qi, !ok).catch(() => {});
+    if (!firstTap.has(viz)) {
+      firstTap.add(viz);
+      let m = null;
+      if (rv) m = rv._m;
+      else if (art) {
+        const id = (/^#lesson-(.+)$/.exec(location.hash) || [])[1], qi = [...art.parentNode.children].indexOf(art);
+        const l = id && K.courses.reduce((a, c) => a || c.lessons.find(x => x.id === id), null), k = l && l.cards[qi];
+        if (k && k.v === 'quiz') m = { lessonId: id, quizIndex: qi, q: k.q };
+      }
+      if (m) store.setMissed(m.lessonId, m.quizIndex, !ok, m.q).catch(() => {});
+    }
     if (rv) rv.dispatchEvent(new CustomEvent('answered', { detail: ok }));
   }
   function wireReview() {
@@ -274,6 +418,7 @@
       if (i >= q.length) { const left = missedList().length; host.innerHTML = '<div class="card rvdone"><h2 class="h3">All done</h2><p class="muted">' + (left ? left + ' still to get right. Come back any time.' : 'No mistakes left to review.') + '</p><a class="btn btn-primary" href="#learn">Back to Learn</a></div>'; return; }
       const { l, k } = quizOf(q[i]);
       host.innerHTML = '<p class="small muted num" role="status">Question ' + (i + 1) + ' of ' + q.length + ' · ' + esc(l.title) + '</p><div class="rvq" data-ml="' + esc(q[i].lessonId) + '" data-mi="' + q[i].quizIndex + '">' + V.render(k) + '<button type="button" class="btn btn-primary" id="rvnext" hidden>' + (i + 1 < q.length ? 'Next question' : 'Finish') + '</button></div>';
+      host.querySelector('[data-mi]')._m = q[i];
       host.querySelector('[data-mi]').addEventListener('answered', () => { host.querySelector('#rvnext').hidden = false; });
       host.querySelector('#rvnext').addEventListener('click', () => { i++; show(); window.scrollTo(0, 0); });
     };
@@ -355,6 +500,9 @@
     document.addEventListener('focusout', () => { if (S.dirty) setTimeout(() => { if (!document.activeElement || !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) { S.dirty = false; render(); } }); });
     window.addEventListener('hashchange', render);
     window.addEventListener('unhandledrejection', e => { if (e.reason && e.reason.kitaSave) e.preventDefault(); }); // already shown in the notice
+    // non-blocking: the account didn't load, so changes are kept on this device until it does
+    const bar = document.createElement('p'); bar.id = 'syncbar'; bar.setAttribute('role', 'status'); bar.textContent = 'Saved on this device only \u2014 will sync when your account loads'; bar.hidden = true; document.body.append(bar);
+    store.subscribe(() => { bar.hidden = !store.fallback; document.body.classList.toggle('fallback', store.fallback); });
     store.subscribe(() => { if (/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '')) S.dirty = true; else render(); });
     render();
     // Inter only matters off Apple devices (base.css lists the system font first); load it after first paint so it never blocks

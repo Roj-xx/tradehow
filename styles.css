@@ -224,3 +224,6 @@ h2.h3{font-size:17px;font-weight:600;letter-spacing:0;line-height:1.25}
 .rvdone{display:flex;flex-direction:column;gap:10px;align-items:flex-start}
 #rv{display:flex;flex-direction:column;gap:12px}
 #rv .rvq{display:flex;flex-direction:column;gap:14px}
+#syncbar{position:fixed;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:15;width:max-content;max-width:calc(100% - 32px);margin:0;padding:6px 12px;border-radius:999px;background:var(--warnSoft);color:var(--warn);font-size:13px;font-weight:600;text-align:center;pointer-events:none}
+#syncbar[hidden]{display:none}
+.fallback main{padding-top:calc(52px + env(safe-area-inset-top))}
